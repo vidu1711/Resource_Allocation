@@ -28,7 +28,10 @@ export default function Chat() {
         .select('id, name, teams(name)')
         .order('name');
 
-      if (profile.role === 'manager') {
+      // Admin can see all projects
+      if (profile.role === 'admin') {
+        // No filter, admin sees everything
+      } else if (profile.role === 'manager') {
         query = query.eq('manager_id', profile.id);
       } else if (profile.role === 'team_lead' || profile.role === 'team_member') {
         const { data: teamMemberships } = await supabase
@@ -39,6 +42,11 @@ export default function Chat() {
         const teamIds = teamMemberships?.map(tm => tm.team_id) || [];
         if (teamIds.length > 0) {
           query = query.in('team_id', teamIds);
+        } else {
+          // No teams, return empty
+          setProjects([]);
+          setLoading(false);
+          return;
         }
       }
 

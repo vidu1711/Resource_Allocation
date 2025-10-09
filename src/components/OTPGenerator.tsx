@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +22,28 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
   const [role, setRole] = useState<'team_lead' | 'team_member'>('team_member');
   const { toast } = useToast();
   const { profile } = useAuth();
+
+  // Auto-close OTP when expired
+  useEffect(() => {
+    if (!otpExpiresAt) return;
+
+    const checkExpiry = setInterval(() => {
+      const now = new Date().getTime();
+      const expiry = new Date(otpExpiresAt).getTime();
+      
+      if (now >= expiry) {
+        setGeneratedOTP(null);
+        setOtpExpiresAt(null);
+        clearInterval(checkExpiry);
+        toast({
+          title: 'OTP Expired',
+          description: 'Please generate a new OTP',
+        });
+      }
+    }, 1000);
+
+    return () => clearInterval(checkExpiry);
+  }, [otpExpiresAt, toast]);
 
   const generateOTP = () => {
     // Generate 6-digit numeric OTP
