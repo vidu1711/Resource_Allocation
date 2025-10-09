@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { LogOut, Rocket, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare } from 'lucide-react';
+import { LogOut, Rocket, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare, Menu } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +32,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const getDashboardPath = () => {
     switch (profile?.role) {
@@ -77,19 +85,18 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
       {/* Header with Navigation */}
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 md:gap-8">
             <div className="flex items-center gap-2">
               <Rocket className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              <h1 className="text-lg md:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
                 TaskFlow AI
               </h1>
             </div>
             
-            {/* Navigation */}
+            {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                // For Dashboard, check if we're on any role-specific dashboard page
                 const isDashboardActive = item.label === 'Dashboard' && 
                   ['/admin', '/manager', '/team-lead', '/team-member', '/dashboard'].includes(location.pathname);
                 const isActive = isDashboardActive || location.pathname === item.path;
@@ -113,11 +120,103 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <ThemeToggle />
             
+            {/* Mobile Menu */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild className="md:hidden">
+                <Button variant="ghost" size="icon">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-64 bg-background">
+                <SheetHeader>
+                  <SheetTitle className="text-left">Menu</SheetTitle>
+                </SheetHeader>
+                <nav className="flex flex-col gap-2 mt-6">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isDashboardActive = item.label === 'Dashboard' && 
+                      ['/admin', '/manager', '/team-lead', '/team-member', '/dashboard'].includes(location.pathname);
+                    const isActive = isDashboardActive || location.pathname === item.path;
+                    
+                    return (
+                      <Button
+                        key={item.path}
+                        variant="ghost"
+                        onClick={() => {
+                          navigate(item.path);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={cn(
+                          "justify-start gap-3",
+                          isActive && "bg-primary/10 text-primary"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {item.label}
+                      </Button>
+                    );
+                  })}
+                  
+                  <div className="border-t my-4" />
+                  
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      navigate('/profile');
+                      setMobileMenuOpen(false);
+                    }}
+                    className="justify-start gap-3"
+                  >
+                    <User className="h-5 w-5" />
+                    Profile
+                  </Button>
+                  
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      navigate('/settings');
+                      setMobileMenuOpen(false);
+                    }}
+                    className="justify-start gap-3"
+                  >
+                    <Settings className="h-5 w-5" />
+                    Settings
+                  </Button>
+                  
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      handleSignOut();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="justify-start gap-3 text-destructive"
+                  >
+                    <LogOut className="h-5 w-5" />
+                    Log out
+                  </Button>
+                  
+                  <div className="border-t my-4" />
+                  
+                  <div className="px-4 py-2">
+                    <p className="text-sm font-medium">{profile?.full_name}</p>
+                    <p className="text-xs text-muted-foreground">{profile?.email}</p>
+                    <Badge 
+                      variant="secondary" 
+                      className={`w-fit mt-2 ${getRoleBadgeColor(profile?.role || '')}`}
+                    >
+                      {profile?.role}
+                    </Badge>
+                  </div>
+                </nav>
+              </SheetContent>
+            </Sheet>
+            
+            {/* Desktop User Menu */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger asChild className="hidden md:flex">
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar>
                     <AvatarFallback className="bg-primary text-primary-foreground">
@@ -126,31 +225,31 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{profile?.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{profile?.email}</p>
-                  <Badge 
-                    variant="secondary" 
-                    className={`w-fit mt-1 ${getRoleBadgeColor(profile?.role || '')}`}
-                  >
-                    {profile?.role}
-                  </Badge>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate('/profile')}>
-                <User className="h-4 w-4 mr-2" />
-                Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/settings')}>
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              <DropdownMenuContent className="w-56 z-50 bg-background" align="end">
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled>
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium">{profile?.full_name}</p>
+                    <p className="text-xs text-muted-foreground">{profile?.email}</p>
+                    <Badge 
+                      variant="secondary" 
+                      className={`w-fit mt-1 ${getRoleBadgeColor(profile?.role || '')}`}
+                    >
+                      {profile?.role}
+                    </Badge>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/profile')}>
+                  <User className="h-4 w-4 mr-2" />
+                  Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
                   <LogOut className="h-4 w-4 mr-2" />
                   Log out
