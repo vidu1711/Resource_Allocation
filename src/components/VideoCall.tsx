@@ -21,49 +21,64 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
   const [isVideoEnabled, setIsVideoEnabled] = useState(callType === 'video');
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [isOfferer, setIsOfferer] = useState(!existingCallId);
   
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const channelRef = useRef<any>(null);
+  const processedSignalsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    initializeCall();
-    return () => cleanup();
+    let mounted = true;
+    
+    const init = async () => {
+      if (!mounted) return;
+      
+      try {
+        setIsConnecting(true);
+        
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: callType === 'video',
+          audio: true,
+        });
+        
+        if (!mounted) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        
+        localStreamRef.current = stream;
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = stream;
+        }
+
+        if (existingCallId) {
+          await joinCall(existingCallId, stream);
+        } else {
+          await createCall(stream);
+        }
+      } catch (error: any) {
+        console.error('Error initializing call:', error);
+        if (mounted) {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Failed to access camera/microphone',
+          });
+          onCallEnd();
+        }
+      }
+    };
+    
+    init();
+    
+    return () => {
+      mounted = false;
+      cleanup();
+    };
   }, []);
-
-  const initializeCall = async () => {
-    try {
-      setIsConnecting(true);
-      
-      // Get local media stream
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: callType === 'video',
-        audio: true,
-      });
-      
-      localStreamRef.current = stream;
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
-
-      // Create or join call
-      if (existingCallId) {
-        await joinCall(existingCallId, stream);
-      } else {
-        await createCall(stream);
-      }
-    } catch (error: any) {
-      console.error('Error initializing call:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to access camera/microphone',
-      });
-      onCallEnd();
-    }
-  };
 
   const createCall = async (stream: MediaStream) => {
     try {
@@ -81,6 +96,7 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
       if (error) throw error;
       
       setCallId(call.id);
+      setIsOfferer(true);
       await setupPeerConnection(stream, true, call.id);
     } catch (error: any) {
       console.error('Error creating call:', error);
@@ -99,6 +115,7 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
         .update({ status: 'active' })
         .eq('id', callId);
 
+      setIsOfferer(false);
       await setupPeerConnection(stream, false, callId);
     } catch (error: any) {
       console.error('Error joining call:', error);
@@ -115,22 +132,16 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
-        { urls: 'stun:stun4.l.google.com:19302' },
       ],
-      iceCandidatePoolSize: 10,
     };
 
     const peerConnection = new RTCPeerConnection(configuration);
     peerConnectionRef.current = peerConnection;
 
-    // Add local tracks
     stream.getTracks().forEach(track => {
       peerConnection.addTrack(track, stream);
     });
 
-    // Handle remote tracks
     peerConnection.ontrack = (event) => {
       if (remoteVideoRef.current && event.streams[0]) {
         remoteVideoRef.current.srcObject = event.streams[0];
@@ -139,27 +150,23 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
       }
     };
 
-    // Handle connection state changes
     peerConnection.onconnectionstatechange = () => {
       console.log('Connection state:', peerConnection.connectionState);
       if (peerConnection.connectionState === 'connected') {
         setIsConnected(true);
         setIsConnecting(false);
-        toast({ title: 'Connected', description: 'Call connected successfully' });
-      } else if (peerConnection.connectionState === 'failed') {
+      } else if (peerConnection.connectionState === 'failed' || peerConnection.connectionState === 'disconnected') {
+        setIsConnected(false);
         toast({ 
           variant: 'destructive',
-          title: 'Connection failed', 
-          description: 'Retrying connection...' 
+          title: 'Connection lost', 
+          description: 'Call connection failed' 
         });
-        peerConnection.restartIce();
       }
     };
 
-    // Handle ICE candidates
     peerConnection.onicecandidate = async (event) => {
       if (event.candidate) {
-        console.log('New ICE candidate:', event.candidate);
         await addSignalingData(callId, {
           type: 'candidate',
           candidate: event.candidate.toJSON(),
@@ -168,12 +175,7 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
       }
     };
 
-    // Handle ICE connection state
-    peerConnection.oniceconnectionstatechange = () => {
-      console.log('ICE connection state:', peerConnection.iceConnectionState);
-    };
-
-    // Subscribe to signaling updates
+    // Subscribe to real-time updates
     channelRef.current = supabase
       .channel(`call-${callId}`)
       .on(
@@ -185,32 +187,49 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
           filter: `id=eq.${callId}`,
         },
         async (payload) => {
-          const signalingData = payload.new.signaling_data || [];
-          const lastSignal = signalingData[signalingData.length - 1];
-          
-          if (!lastSignal || lastSignal.sender === profile?.id) return;
+          try {
+            const signalingData = payload.new.signaling_data || [];
+            
+            for (const signal of signalingData) {
+              const signalKey = `${signal.type}-${signal.sender}-${JSON.stringify(signal.offer || signal.answer || signal.candidate)}`;
+              
+              if (processedSignalsRef.current.has(signalKey) || signal.sender === profile?.id) {
+                continue;
+              }
+              
+              processedSignalsRef.current.add(signalKey);
 
-          if (lastSignal.type === 'offer') {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(lastSignal.offer));
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-            await addSignalingData(callId, {
-              type: 'answer',
-              answer: answer,
-              sender: profile?.id,
-            });
-          } else if (lastSignal.type === 'answer') {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(lastSignal.answer));
-          } else if (lastSignal.type === 'candidate') {
-            await peerConnection.addIceCandidate(new RTCIceCandidate(lastSignal.candidate));
+              if (signal.type === 'offer' && !isOfferer) {
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.offer));
+                const answer = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answer);
+                await addSignalingData(callId, {
+                  type: 'answer',
+                  answer: answer,
+                  sender: profile?.id,
+                });
+              } else if (signal.type === 'answer' && isOfferer) {
+                if (peerConnection.signalingState !== 'stable') {
+                  await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.answer));
+                }
+              } else if (signal.type === 'candidate') {
+                if (peerConnection.remoteDescription) {
+                  await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate));
+                }
+              }
+            }
+          } catch (error) {
+            console.error('Error processing signaling data:', error);
           }
         }
       )
       .subscribe();
 
-    // Create offer if initiating
     if (isOfferer) {
-      const offer = await peerConnection.createOffer();
+      const offer = await peerConnection.createOffer({
+        offerToReceiveAudio: true,
+        offerToReceiveVideo: callType === 'video',
+      });
       await peerConnection.setLocalDescription(offer);
       await addSignalingData(callId, {
         type: 'offer',
@@ -221,22 +240,24 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
   };
 
   const addSignalingData = async (callId: string, data: any) => {
-    const { data: currentCall } = await supabase
-      .from('project_calls')
-      .select('signaling_data')
-      .eq('id', callId)
-      .single();
+    try {
+      const { data: currentCall } = await supabase
+        .from('project_calls')
+        .select('signaling_data')
+        .eq('id', callId)
+        .single();
 
-    const signalingData = Array.isArray(currentCall?.signaling_data) 
-      ? currentCall.signaling_data 
-      : [];
-    
-    const updatedSignalingData = [...signalingData, data];
-
-    await supabase
-      .from('project_calls')
-      .update({ signaling_data: updatedSignalingData as any })
-      .eq('id', callId);
+      const signalingData = Array.isArray(currentCall?.signaling_data) 
+        ? currentCall.signaling_data 
+        : [];
+      
+      await supabase
+        .from('project_calls')
+        .update({ signaling_data: [...signalingData, data] as any })
+        .eq('id', callId);
+    } catch (error) {
+      console.error('Error adding signaling data:', error);
+    }
   };
 
   const toggleAudio = () => {

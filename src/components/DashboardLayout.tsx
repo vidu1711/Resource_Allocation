@@ -130,7 +130,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-64 bg-background">
+              <SheetContent side="right" className="w-[280px] sm:w-[350px] bg-background/95 backdrop-blur-sm">
                 <SheetHeader>
                   <SheetTitle className="text-left">Menu</SheetTitle>
                 </SheetHeader>
