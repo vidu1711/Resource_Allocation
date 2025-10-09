@@ -5,6 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { OTPGenerator } from '@/components/OTPGenerator';
+import { CreateTeamDialog } from '@/components/CreateTeamDialog';
+import { CreateProjectDialog } from '@/components/CreateProjectDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Plus, FolderKanban, Users as UsersIcon, TrendingUp } from 'lucide-react';
@@ -192,10 +194,7 @@ export default function ManagerDashboard() {
                     <p className="text-sm opacity-90 mb-4">
                       Start building your team to collaborate on projects and manage tasks effectively.
                     </p>
-                    <Button variant="secondary">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create Team
-                    </Button>
+                    <CreateTeamDialog onTeamCreated={() => { fetchTeams(); fetchStats(); }} />
                   </div>
                 )}
               </CardContent>
@@ -204,16 +203,13 @@ export default function ManagerDashboard() {
 
           <TabsContent value="projects" className="space-y-4">
             <Card className="shadow-elevated">
-              <CardHeader>
+               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle>My Projects</CardTitle>
                     <CardDescription>Manage and track your projects</CardDescription>
                   </div>
-                  <Button className="bg-gradient-primary hover:opacity-90">
-                    <Plus className="h-4 w-4 mr-2" />
-                    New Project
-                  </Button>
+                  <CreateProjectDialog onProjectCreated={fetchStats} />
                 </div>
               </CardHeader>
               <CardContent>
