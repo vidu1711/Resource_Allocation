@@ -400,22 +400,15 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
   };
 
   return (
-    <Card className="h-full flex flex-col shadow-elevated border-primary/10">
-      <CardHeader className="flex-shrink-0 border-b bg-gradient-primary/5">
-        <CardTitle className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5 text-primary" />
-          Project Chat
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
-        <div className="flex-1 overflow-y-auto px-4" ref={scrollRef}>
-          <div className="space-y-4 py-4">
-            {messages.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
-                No messages yet. Start the conversation!
-              </div>
-            ) : (
-              messages.map((msg) => (
+    <div className="h-full flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4" ref={scrollRef}>
+        <div className="space-y-4">
+          {messages.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              No messages yet. Start the conversation!
+            </div>
+          ) : (
+            messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex ${msg.user_id === profile?.id ? 'justify-end' : 'justify-start'}`}
@@ -518,44 +511,16 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
                 </div>
               ))
             )}
-            {typingUsers.length > 0 && (
-              <div className="text-sm text-muted-foreground italic">
-                {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing...
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Typing Indicator */}
-        {typingUsers.length > 0 && (
-          <div className="px-4 py-2 text-xs text-muted-foreground bg-muted/30 border-t flex-shrink-0">
-            {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing...
-          </div>
-        )}
-
-        {selectedAttachment && (
-          <div className="px-4 py-2 border-t">
-            <AttachmentDisplay
-              attachment={selectedAttachment}
-              onRemove={() => setSelectedAttachment(null)}
-            />
-          </div>
-        )}
-
-        {replyingTo && (
-          <div className="px-4 py-2 bg-muted border-t flex items-center justify-between">
-            <div className="text-sm">
-              <Reply className="h-3 w-3 inline mr-1" />
-              Replying to {replyingTo.profiles?.full_name}
+          {typingUsers.length > 0 && (
+            <div className="text-sm text-muted-foreground italic mt-2">
+              {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing...
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setReplyingTo(null)}>
-              Cancel
-            </Button>
-          </div>
-        )}
+          )}
+        </div>
+      </div>
 
-        {/* Input Area */}
-        <form onSubmit={handleSend} className="border-t p-4 space-y-2 flex-shrink-0 bg-card">
+      {/* Input Area */}
+      <form onSubmit={handleSend} className="border-t p-4 space-y-2 flex-shrink-0 bg-card">
           {replyingTo && (
             <div className="flex items-center gap-2 text-xs bg-primary/10 p-2 rounded-lg border border-primary/20">
               <Reply className="h-3 w-3 text-primary" />
@@ -572,16 +537,16 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
             </div>
           )}
           
-          {selectedAttachment && (
-            <div className="p-2 bg-muted rounded-lg">
-              <AttachmentDisplay
-                attachment={selectedAttachment}
-                onRemove={() => setSelectedAttachment(null)}
-              />
-            </div>
-          )}
+        {selectedAttachment && (
+          <div className="p-2 bg-muted rounded-lg">
+            <AttachmentDisplay
+              attachment={selectedAttachment}
+              onRemove={() => setSelectedAttachment(null)}
+            />
+          </div>
+        )}
 
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
             <MessageAttachment onAttachmentSelect={setSelectedAttachment} />
             <Input
               value={newMessage}
@@ -598,11 +563,10 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
               size="icon"
               className="bg-gradient-primary hover:opacity-90"
             >
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
-        </form>
-      </CardContent>
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </form>
 
       <Dialog open={!!editingMessage} onOpenChange={() => setEditingMessage(null)}>
         <DialogContent>
@@ -622,6 +586,6 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }

@@ -113,9 +113,19 @@ export default function Chat() {
         </Card>
 
         {/* Chat Area */}
-        <div className="lg:col-span-3 h-full">
+        <div className="lg:col-span-3 h-full min-h-0 overflow-hidden">
           {selectedProjectId ? (
-            <EnhancedProjectChat projectId={selectedProjectId} />
+            <Card className="shadow-elevated h-full flex flex-col overflow-hidden border-primary/20">
+              <CardHeader className="flex-shrink-0 border-b bg-gradient-primary/5">
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-primary" />
+                  Project Chat
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex-1 min-h-0 p-0 overflow-hidden">
+                <EnhancedProjectChat projectId={selectedProjectId} />
+              </CardContent>
+            </Card>
           ) : (
             <Card className="shadow-elevated h-full flex items-center justify-center">
               <CardContent>

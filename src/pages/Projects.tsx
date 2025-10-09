@@ -228,11 +228,13 @@ export default function Projects() {
                                   <MessageSquare className="h-4 w-4" />
                                 </Button>
                               </DialogTrigger>
-                              <DialogContent className="max-w-4xl h-[80vh]">
-                                <DialogHeader>
+                              <DialogContent className="max-w-4xl max-h-[85vh] p-0 flex flex-col">
+                                <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
                                   <DialogTitle>Project Chat - {project.name}</DialogTitle>
                                 </DialogHeader>
-                                <EnhancedProjectChat projectId={project.id} />
+                                <div className="flex-1 min-h-0 overflow-hidden">
+                                  <EnhancedProjectChat projectId={project.id} />
+                                </div>
                               </DialogContent>
                             </Dialog>
                             
