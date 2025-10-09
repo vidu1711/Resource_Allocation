@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { OTPGenerator } from '@/components/OTPGenerator';
 import { CreateTeamDialog } from '@/components/CreateTeamDialog';
 import { CreateProjectDialog } from '@/components/CreateProjectDialog';
+import { TeamManagement } from '@/components/TeamManagement';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Plus, FolderKanban, Users as UsersIcon, TrendingUp } from 'lucide-react';
@@ -147,58 +148,7 @@ export default function ManagerDashboard() {
           </TabsList>
 
           <TabsContent value="teams" className="space-y-4">
-            <Card className="shadow-elevated">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>My Teams</CardTitle>
-                    <CardDescription>Manage team members and generate invite codes</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {teams.length > 0 ? (
-                  <div className="grid gap-4">
-                    {teams.map((team) => (
-                      <div key={team.id} className="p-4 border rounded-lg space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h3 className="font-semibold text-lg">{team.name}</h3>
-                            <p className="text-sm text-muted-foreground">{team.description}</p>
-                          </div>
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button onClick={() => setSelectedTeam(team.id)} variant="outline">
-                                Generate OTP
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>Generate Team Invite</DialogTitle>
-                                <DialogDescription>
-                                  Create an OTP code for {team.name}
-                                </DialogDescription>
-                              </DialogHeader>
-                              {selectedTeam && (
-                                <OTPGenerator teamId={selectedTeam} onOTPGenerated={fetchTeams} />
-                              )}
-                            </DialogContent>
-                          </Dialog>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-lg bg-gradient-accent p-6 text-white">
-                    <h3 className="text-lg font-semibold mb-2">Create Your First Team</h3>
-                    <p className="text-sm opacity-90 mb-4">
-                      Start building your team to collaborate on projects and manage tasks effectively.
-                    </p>
-                    <CreateTeamDialog onTeamCreated={() => { fetchTeams(); fetchStats(); }} />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <TeamManagement />
           </TabsContent>
 
           <TabsContent value="projects" className="space-y-4">

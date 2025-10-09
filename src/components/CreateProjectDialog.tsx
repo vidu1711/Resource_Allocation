@@ -27,6 +27,8 @@ export function CreateProjectDialog({ onProjectCreated, trigger }: CreateProject
     team_id: '',
     start_date: '',
     end_date: '',
+    review_interval_days: '7',
+    estimated_hours: '',
   });
 
   useEffect(() => {
@@ -67,7 +69,15 @@ export function CreateProjectDialog({ onProjectCreated, trigger }: CreateProject
         description: 'Project created successfully',
       });
 
-      setFormData({ name: '', description: '', team_id: '', start_date: '', end_date: '' });
+      setFormData({ 
+        name: '', 
+        description: '', 
+        team_id: '', 
+        start_date: '', 
+        end_date: '',
+        review_interval_days: '7',
+        estimated_hours: '',
+      });
       setOpen(false);
       onProjectCreated();
     } catch (error: any) {

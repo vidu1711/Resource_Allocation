@@ -1,4 +1,7 @@
 project_id = "amkdfsstlkynxoynuvcx"
 
 [functions.ai-task-allocator]
-verify_jwt = true
+verify_jwt = false
+
+[functions.predict-timeline]
+verify_jwt = false
