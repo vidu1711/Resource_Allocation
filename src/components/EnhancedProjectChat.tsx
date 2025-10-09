@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckCheck, Forward, Video } from 'lucide-react';
+import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckCheck, Forward, Video, Phone, Calendar } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MessageReactions } from './MessageReactions';
 import { MessageAttachment, AttachmentDisplay } from './MessageAttachment';
@@ -70,6 +70,10 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [activeCall, setActiveCall] = useState<string | null>(null);
   const [isInCall, setIsInCall] = useState(false);
+  const [callType, setCallType] = useState<'audio' | 'video'>('video');
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [scheduledDate, setScheduledDate] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout>();
 
@@ -406,13 +410,55 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
 
   const canAllocateTasks = profile?.role === 'admin' || profile?.role === 'manager' || profile?.role === 'team_lead';
 
-  const startCall = () => {
+  const startCall = (type: 'audio' | 'video') => {
+    setCallType(type);
     setIsInCall(true);
   };
 
-  const handleAcceptCall = (callId: string) => {
+  const handleAcceptCall = (callId: string, type: 'audio' | 'video') => {
     setActiveCall(callId);
+    setCallType(type);
     setIsInCall(true);
+  };
+
+  const handleScheduleCall = async () => {
+    if (!scheduledDate || !scheduledTime || !profile) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Please select date and time',
+      });
+      return;
+    }
+
+    try {
+      const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}`);
+      
+      const { error } = await supabase.from('project_calls').insert({
+        project_id: projectId,
+        caller_id: profile.id,
+        status: 'scheduled',
+        call_type: callType,
+        scheduled_for: scheduledFor.toISOString(),
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Call scheduled',
+        description: `${callType === 'audio' ? 'Audio' : 'Video'} call scheduled for ${scheduledFor.toLocaleString()}`,
+      });
+
+      setShowScheduleDialog(false);
+      setScheduledDate('');
+      setScheduledTime('');
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to schedule call',
+      });
+    }
   };
 
   const handleRejectCall = (callId: string) => {
@@ -432,20 +478,46 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
       <IncomingCallNotification onAccept={handleAcceptCall} onReject={handleRejectCall} />
       
       {isInCall && (
-        <VideoCall projectId={projectId} callId={activeCall || undefined} onCallEnd={handleCallEnd} />
+        <VideoCall 
+          projectId={projectId} 
+          callId={activeCall || undefined} 
+          callType={callType}
+          onCallEnd={handleCallEnd} 
+        />
       )}
       
       <div className="h-full flex flex-col">
-        <div className="flex-shrink-0 p-3 border-b bg-gradient-primary/5 flex items-center justify-between gap-2">
+        <div className="flex-shrink-0 p-3 border-b bg-gradient-primary/5 flex flex-wrap items-center gap-2">
           <Button
-            onClick={startCall}
+            onClick={() => startCall('video')}
             variant="default"
             size="sm"
             className="gap-2"
           >
             <Video className="h-4 w-4" />
-            Start Call
+            Video Call
           </Button>
+          
+          <Button
+            onClick={() => startCall('audio')}
+            variant="secondary"
+            size="sm"
+            className="gap-2"
+          >
+            <Phone className="h-4 w-4" />
+            Audio Call
+          </Button>
+          
+          <Button
+            onClick={() => setShowScheduleDialog(true)}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
+            <Calendar className="h-4 w-4" />
+            Schedule
+          </Button>
+          
           {canAllocateTasks && (
             <ChatTaskAllocator projectId={projectId} onTaskAssigned={fetchMessages} />
           )}
@@ -632,6 +704,69 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
               Cancel
             </Button>
             <Button onClick={handleEdit}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showScheduleDialog} onOpenChange={setShowScheduleDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule Call</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Call Type</label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={callType === 'audio' ? 'default' : 'outline'}
+                  onClick={() => setCallType('audio')}
+                  className="flex-1"
+                >
+                  <Phone className="h-4 w-4 mr-2" />
+                  Audio
+                </Button>
+                <Button
+                  type="button"
+                  variant={callType === 'video' ? 'default' : 'outline'}
+                  onClick={() => setCallType('video')}
+                  className="flex-1"
+                >
+                  <Video className="h-4 w-4 mr-2" />
+                  Video
+                </Button>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <label htmlFor="date" className="text-sm font-medium">Date</label>
+              <Input
+                id="date"
+                type="date"
+                value={scheduledDate}
+                onChange={(e) => setScheduledDate(e.target.value)}
+                min={new Date().toISOString().split('T')[0]}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label htmlFor="time" className="text-sm font-medium">Time</label>
+              <Input
+                id="time"
+                type="time"
+                value={scheduledTime}
+                onChange={(e) => setScheduledTime(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowScheduleDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleScheduleCall}>
+              Schedule Call
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

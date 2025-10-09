@@ -100,29 +100,35 @@ export type Database = {
       }
       project_calls: {
         Row: {
+          call_type: string
           caller_id: string
           created_at: string | null
           ended_at: string | null
           id: string
           project_id: string
+          scheduled_for: string | null
           signaling_data: Json | null
           status: string
         }
         Insert: {
+          call_type?: string
           caller_id: string
           created_at?: string | null
           ended_at?: string | null
           id?: string
           project_id: string
+          scheduled_for?: string | null
           signaling_data?: Json | null
           status?: string
         }
         Update: {
+          call_type?: string
           caller_id?: string
           created_at?: string | null
           ended_at?: string | null
           id?: string
           project_id?: string
+          scheduled_for?: string | null
           signaling_data?: Json | null
           status?: string
         }

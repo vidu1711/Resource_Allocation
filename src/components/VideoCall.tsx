@@ -9,15 +9,16 @@ import { Mic, MicOff, Video, VideoOff, PhoneOff, Phone } from 'lucide-react';
 interface VideoCallProps {
   projectId: string;
   callId?: string;
+  callType: 'audio' | 'video';
   onCallEnd: () => void;
 }
 
-export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: VideoCallProps) {
+export function VideoCall({ projectId, callId: existingCallId, callType, onCallEnd }: VideoCallProps) {
   const { profile } = useAuth();
   const { toast } = useToast();
   const [callId, setCallId] = useState<string | null>(existingCallId || null);
   const [isAudioEnabled, setIsAudioEnabled] = useState(true);
-  const [isVideoEnabled, setIsVideoEnabled] = useState(true);
+  const [isVideoEnabled, setIsVideoEnabled] = useState(callType === 'video');
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   
@@ -38,7 +39,7 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
       
       // Get local media stream
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
+        video: callType === 'video',
         audio: true,
       });
       
@@ -72,6 +73,7 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
           project_id: projectId,
           caller_id: profile?.id,
           status: 'ringing',
+          call_type: callType,
         })
         .select()
         .single();
@@ -113,7 +115,11 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' },
+        { urls: 'stun:stun4.l.google.com:19302' },
       ],
+      iceCandidatePoolSize: 10,
     };
 
     const peerConnection = new RTCPeerConnection(configuration);
@@ -133,15 +139,38 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
       }
     };
 
+    // Handle connection state changes
+    peerConnection.onconnectionstatechange = () => {
+      console.log('Connection state:', peerConnection.connectionState);
+      if (peerConnection.connectionState === 'connected') {
+        setIsConnected(true);
+        setIsConnecting(false);
+        toast({ title: 'Connected', description: 'Call connected successfully' });
+      } else if (peerConnection.connectionState === 'failed') {
+        toast({ 
+          variant: 'destructive',
+          title: 'Connection failed', 
+          description: 'Retrying connection...' 
+        });
+        peerConnection.restartIce();
+      }
+    };
+
     // Handle ICE candidates
     peerConnection.onicecandidate = async (event) => {
       if (event.candidate) {
+        console.log('New ICE candidate:', event.candidate);
         await addSignalingData(callId, {
           type: 'candidate',
           candidate: event.candidate.toJSON(),
           sender: profile?.id,
         });
       }
+    };
+
+    // Handle ICE connection state
+    peerConnection.oniceconnectionstatechange = () => {
+      console.log('ICE connection state:', peerConnection.iceConnectionState);
     };
 
     // Subscribe to signaling updates
@@ -220,7 +249,15 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
     }
   };
 
-  const toggleVideo = () => {
+  const toggleVideo = async () => {
+    if (callType === 'audio') {
+      toast({ 
+        title: 'Audio-only call', 
+        description: 'This is an audio-only call. Video is not available.' 
+      });
+      return;
+    }
+    
     if (localStreamRef.current) {
       const videoTrack = localStreamRef.current.getVideoTracks()[0];
       if (videoTrack) {
@@ -259,53 +296,79 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
   return (
     <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-4">
       <Card className="w-full max-w-4xl p-6 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Local video */}
-          <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
-            <video
-              ref={localVideoRef}
-              autoPlay
-              muted
-              playsInline
-              className="w-full h-full object-cover mirror"
-            />
-            <div className="absolute bottom-2 left-2 bg-background/80 px-2 py-1 rounded text-xs">
-              You
-            </div>
-            {!isVideoEnabled && (
-              <div className="absolute inset-0 flex items-center justify-center bg-muted">
-                <VideoOff className="h-12 w-12 text-muted-foreground" />
-              </div>
-            )}
-          </div>
-
-          {/* Remote video */}
-          <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
-            <video
-              ref={remoteVideoRef}
-              autoPlay
-              playsInline
-              className="w-full h-full object-cover"
-            />
-            {!isConnected && (
-              <div className="absolute inset-0 flex items-center justify-center bg-muted">
-                <div className="text-center space-y-2">
-                  {isConnecting ? (
-                    <>
-                      <Phone className="h-12 w-12 mx-auto animate-pulse text-primary" />
-                      <p className="text-sm text-muted-foreground">Connecting...</p>
-                    </>
-                  ) : (
-                    <>
-                      <Video className="h-12 w-12 mx-auto text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">Waiting for others to join</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="mb-2 text-center">
+          <p className="text-sm font-medium">
+            {callType === 'audio' ? '🎙️ Audio Call' : '📹 Video Call'}
+          </p>
         </div>
+        
+        {callType === 'video' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Local video */}
+            <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className="w-full h-full object-cover mirror"
+              />
+              <div className="absolute bottom-2 left-2 bg-background/80 px-2 py-1 rounded text-xs">
+                You
+              </div>
+              {!isVideoEnabled && (
+                <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                  <VideoOff className="h-12 w-12 text-muted-foreground" />
+                </div>
+              )}
+            </div>
+
+            {/* Remote video */}
+            <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                className="w-full h-full object-cover"
+              />
+              {!isConnected && (
+                <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                  <div className="text-center space-y-2">
+                    {isConnecting ? (
+                      <>
+                        <Phone className="h-12 w-12 mx-auto animate-pulse text-primary" />
+                        <p className="text-sm text-muted-foreground">Connecting...</p>
+                      </>
+                    ) : (
+                      <>
+                        <Video className="h-12 w-12 mx-auto text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">Waiting for others to join</p>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center items-center p-12">
+            <div className="text-center space-y-4">
+              {!isConnected ? (
+                <>
+                  <Phone className="h-24 w-24 mx-auto animate-pulse text-primary" />
+                  <p className="text-lg font-medium">
+                    {isConnecting ? 'Connecting...' : 'Waiting for others to join'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Mic className="h-24 w-24 mx-auto text-primary" />
+                  <p className="text-lg font-medium">Audio Call in Progress</p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Controls */}
         <div className="flex items-center justify-center gap-4">
@@ -318,14 +381,16 @@ export function VideoCall({ projectId, callId: existingCallId, onCallEnd }: Vide
             {isAudioEnabled ? <Mic className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}
           </Button>
           
-          <Button
-            variant={isVideoEnabled ? 'default' : 'destructive'}
-            size="lg"
-            onClick={toggleVideo}
-            className="rounded-full h-14 w-14"
-          >
-            {isVideoEnabled ? <Video className="h-6 w-6" /> : <VideoOff className="h-6 w-6" />}
-          </Button>
+          {callType === 'video' && (
+            <Button
+              variant={isVideoEnabled ? 'default' : 'destructive'}
+              size="lg"
+              onClick={toggleVideo}
+              className="rounded-full h-14 w-14"
+            >
+              {isVideoEnabled ? <Video className="h-6 w-6" /> : <VideoOff className="h-6 w-6" />}
+            </Button>
+          )}
           
           <Button
             variant="destructive"

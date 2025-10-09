@@ -10,10 +10,11 @@ interface IncomingCall {
   caller_id: string;
   caller_name?: string;
   project_name?: string;
+  call_type: 'audio' | 'video';
 }
 
 interface IncomingCallNotificationProps {
-  onAccept: (callId: string) => void;
+  onAccept: (callId: string, callType: 'audio' | 'video') => void;
   onReject: (callId: string) => void;
 }
 
@@ -72,6 +73,7 @@ export function IncomingCallNotification({ onAccept, onReject }: IncomingCallNot
               caller_id: payload.new.caller_id,
               caller_name: caller?.full_name || 'Unknown',
               project_name: project.name,
+              call_type: payload.new.call_type || 'video',
             });
           }
         }
@@ -99,7 +101,7 @@ export function IncomingCallNotification({ onAccept, onReject }: IncomingCallNot
 
   const handleAccept = () => {
     if (incomingCall) {
-      onAccept(incomingCall.id);
+      onAccept(incomingCall.id, incomingCall.call_type);
       setIncomingCall(null);
       toast.dismiss(`call-${incomingCall.id}`);
     }
@@ -123,9 +125,11 @@ export function IncomingCallNotification({ onAccept, onReject }: IncomingCallNot
       toast(
         <div className="flex flex-col gap-3 w-full">
           <div>
-            <p className="font-semibold text-base">{incomingCall.caller_name}</p>
+            <p className="font-semibold text-base">
+              {incomingCall.call_type === 'audio' ? '🎙️' : '📹'} {incomingCall.caller_name}
+            </p>
             <p className="text-sm text-muted-foreground">
-              Calling from {incomingCall.project_name}
+              {incomingCall.call_type === 'audio' ? 'Audio' : 'Video'} call from {incomingCall.project_name}
             </p>
           </div>
           
