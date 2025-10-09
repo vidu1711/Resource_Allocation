@@ -98,6 +98,44 @@ export type Database = {
         }
         Relationships: []
       }
+      project_calls: {
+        Row: {
+          caller_id: string
+          created_at: string | null
+          ended_at: string | null
+          id: string
+          project_id: string
+          signaling_data: Json | null
+          status: string
+        }
+        Insert: {
+          caller_id: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          project_id: string
+          signaling_data?: Json | null
+          status?: string
+        }
+        Update: {
+          caller_id?: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          project_id?: string
+          signaling_data?: Json | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_calls_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_messages: {
         Row: {
           attachments: Json | null

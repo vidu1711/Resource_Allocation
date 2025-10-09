@@ -7,11 +7,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckCheck, Forward } from 'lucide-react';
+import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckCheck, Forward, Video } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MessageReactions } from './MessageReactions';
 import { MessageAttachment, AttachmentDisplay } from './MessageAttachment';
 import { ChatTaskAllocator } from './ChatTaskAllocator';
+import { VideoCall } from './VideoCall';
+import { IncomingCallNotification } from './IncomingCallNotification';
 
 interface Reaction {
   emoji: string;
@@ -66,6 +68,8 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
   const [selectedAttachment, setSelectedAttachment] = useState<Attachment | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [activeCall, setActiveCall] = useState<string | null>(null);
+  const [isInCall, setIsInCall] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout>();
 
@@ -402,13 +406,50 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
 
   const canAllocateTasks = profile?.role === 'admin' || profile?.role === 'manager' || profile?.role === 'team_lead';
 
+  const startCall = () => {
+    setIsInCall(true);
+  };
+
+  const handleAcceptCall = (callId: string) => {
+    setActiveCall(callId);
+    setIsInCall(true);
+  };
+
+  const handleRejectCall = (callId: string) => {
+    toast({
+      title: 'Call rejected',
+      description: 'You rejected the incoming call',
+    });
+  };
+
+  const handleCallEnd = () => {
+    setIsInCall(false);
+    setActiveCall(null);
+  };
+
   return (
-    <div className="h-full flex flex-col">
-      {canAllocateTasks && (
-        <div className="flex-shrink-0 p-3 border-b bg-gradient-primary/5 flex items-center justify-end gap-2">
-          <ChatTaskAllocator projectId={projectId} onTaskAssigned={fetchMessages} />
-        </div>
+    <>
+      <IncomingCallNotification onAccept={handleAcceptCall} onReject={handleRejectCall} />
+      
+      {isInCall && (
+        <VideoCall projectId={projectId} callId={activeCall || undefined} onCallEnd={handleCallEnd} />
       )}
+      
+      <div className="h-full flex flex-col">
+        <div className="flex-shrink-0 p-3 border-b bg-gradient-primary/5 flex items-center justify-between gap-2">
+          <Button
+            onClick={startCall}
+            variant="default"
+            size="sm"
+            className="gap-2"
+          >
+            <Video className="h-4 w-4" />
+            Start Call
+          </Button>
+          {canAllocateTasks && (
+            <ChatTaskAllocator projectId={projectId} onTaskAssigned={fetchMessages} />
+          )}
+        </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4" ref={scrollRef}>
         <div className="space-y-4">
           {messages.length === 0 ? (
@@ -594,6 +635,7 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </>
   );
 }
