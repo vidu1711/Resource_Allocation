@@ -38,23 +38,35 @@ serve(async (req) => {
           id,
           full_name,
           email
-        ),
-        user_skills (
-          skill_id,
-          proficiency,
-          years_experience,
-          skills (
-            name,
-            category
-          )
         )
       `)
       .eq('team_id', task.projects.team_id);
 
     if (membersError) throw membersError;
 
+    // Fetch skills for each team member separately
+    const memberIds = teamMembers?.map(m => m.user_id) || [];
+    const { data: userSkillsData } = await supabase
+      .from('user_skills')
+      .select(`
+        user_id,
+        skill_id,
+        proficiency,
+        years_experience,
+        skills (
+          name,
+          category
+        )
+      `)
+      .in('user_id', memberIds);
+
+    // Map skills to team members
+    const teamMembersWithSkills = teamMembers?.map(member => ({
+      ...member,
+      user_skills: userSkillsData?.filter(skill => skill.user_id === member.user_id) || []
+    })) || [];
+
     // Fetch current workload for each team member
-    const memberIds = teamMembers.map(m => m.user_id);
     const { data: assignments } = await supabase
       .from('task_assignments')
       .select(`
@@ -79,7 +91,7 @@ serve(async (req) => {
     });
 
     // Prepare AI prompt with member information
-    const memberInfo = teamMembers.map(member => {
+    const memberInfo = teamMembersWithSkills.map(member => {
       const skillData = member.user_skills?.map(us => {
         const skillInfo = Array.isArray(us.skills) ? us.skills[0] : us.skills;
         return `${skillInfo?.name || 'Unknown'} (${us.proficiency}/10, ${us.years_experience} years)`;
@@ -173,7 +185,7 @@ Respond with ONLY a JSON object in this exact format:
     }
 
     // Get recommended member details
-    const recommendedMember = teamMembers.find(m => m.user_id === recommendation.recommendedMemberId);
+    const recommendedMember = teamMembersWithSkills.find(m => m.user_id === recommendation.recommendedMemberId);
     const recommendedProfile = Array.isArray(recommendedMember?.profiles) 
       ? recommendedMember.profiles[0] 
       : recommendedMember?.profiles;

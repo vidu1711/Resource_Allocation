@@ -386,6 +386,67 @@ export type Database = {
         }
         Relationships: []
       }
+      task_approvals: {
+        Row: {
+          approval_notes: string | null
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          completion_report: string
+          created_at: string
+          id: string
+          submitted_at: string
+          submitted_by: string
+          task_id: string
+        }
+        Insert: {
+          approval_notes?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          completion_report: string
+          created_at?: string
+          id?: string
+          submitted_at?: string
+          submitted_by: string
+          task_id: string
+        }
+        Update: {
+          approval_notes?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          completion_report?: string
+          created_at?: string
+          id?: string
+          submitted_at?: string
+          submitted_by?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_approvals_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_approvals_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_approvals_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_assignments: {
         Row: {
           assigned_at: string
@@ -435,7 +496,11 @@ export type Database = {
       tasks: {
         Row: {
           actual_hours: number | null
+          approval_notes: string | null
+          approved_at: string | null
+          approved_by: string | null
           completed_at: string | null
+          completion_report: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -447,12 +512,17 @@ export type Database = {
           project_id: string
           start_date: string | null
           status: Database["public"]["Enums"]["task_status"]
+          submitted_for_approval_at: string | null
           title: string
           updated_at: string
         }
         Insert: {
           actual_hours?: number | null
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           completed_at?: string | null
+          completion_report?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -464,12 +534,17 @@ export type Database = {
           project_id: string
           start_date?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          submitted_for_approval_at?: string | null
           title: string
           updated_at?: string
         }
         Update: {
           actual_hours?: number | null
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           completed_at?: string | null
+          completion_report?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
@@ -481,10 +556,18 @@ export type Database = {
           project_id?: string
           start_date?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          submitted_for_approval_at?: string | null
           title?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tasks_created_by_fkey"
             columns: ["created_by"]

@@ -9,6 +9,7 @@ import { CreateTeamDialog } from '@/components/CreateTeamDialog';
 import { CreateProjectDialog } from '@/components/CreateProjectDialog';
 import { TeamManagement } from '@/components/TeamManagement';
 import { AITaskAllocator } from '@/components/AITaskAllocator';
+import { TaskApprovalManager } from '@/components/TaskApprovalManager';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Plus, FolderKanban, Users as UsersIcon, TrendingUp } from 'lucide-react';
@@ -175,15 +176,8 @@ export default function ManagerDashboard() {
           </TabsContent>
 
           <TabsContent value="tasks" className="space-y-4">
-            <Card className="shadow-elevated">
-              <CardHeader>
-                <CardTitle>Task Overview</CardTitle>
-                <CardDescription>Monitor all tasks across your projects</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Task management interface coming soon...</p>
-              </CardContent>
-            </Card>
+            <AITaskAllocator />
+            <TaskApprovalManager />
           </TabsContent>
 
           <TabsContent value="forecast" className="space-y-4">

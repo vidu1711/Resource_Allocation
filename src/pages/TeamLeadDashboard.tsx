@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { OTPGenerator } from '@/components/OTPGenerator';
 import { OTPJoinTeam } from '@/components/OTPJoinTeam';
 import { AITaskAllocator } from '@/components/AITaskAllocator';
+import { TaskApprovalManager } from '@/components/TaskApprovalManager';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -142,19 +143,16 @@ export default function TeamLeadDashboard() {
             <TabsTrigger value="ai">AI Allocation</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="tasks">
+          <TabsContent value="tasks" className="space-y-4">
+            <AITaskAllocator />
+            <TaskApprovalManager />
+          </TabsContent>
+
+          <TabsContent value="ai">
             <Card className="shadow-elevated">
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Team Management</CardTitle>
-                    <CardDescription>Assign tasks and track team performance</CardDescription>
-                  </div>
-                  <Button className="bg-gradient-primary hover:opacity-90">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Task
-                  </Button>
-                </div>
+                <CardTitle>AI Insights</CardTitle>
+                <CardDescription>AI-powered analytics and predictions</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="rounded-xl bg-gradient-secondary p-6 text-white shadow-glow">
@@ -165,10 +163,6 @@ export default function TeamLeadDashboard() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
-
-          <TabsContent value="ai">
-            <AITaskAllocator />
           </TabsContent>
         </Tabs>
       </div>

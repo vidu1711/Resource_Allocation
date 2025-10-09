@@ -6,6 +6,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Users, FolderKanban, AlertTriangle, TrendingUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { UserManagement } from '@/components/UserManagement';
+import { AITaskAllocator } from '@/components/AITaskAllocator';
+import { TaskApprovalManager } from '@/components/TaskApprovalManager';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -99,10 +101,11 @@ export default function AdminDashboard() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="projects">Projects</TabsTrigger>
+            <TabsTrigger value="tasks">Tasks</TabsTrigger>
             <TabsTrigger value="risks">Risks</TabsTrigger>
           </TabsList>
 
@@ -157,6 +160,11 @@ export default function AdminDashboard() {
                 <p className="text-muted-foreground">Project management interface coming soon...</p>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="tasks" className="space-y-4">
+            <AITaskAllocator />
+            <TaskApprovalManager />
           </TabsContent>
 
           <TabsContent value="risks">

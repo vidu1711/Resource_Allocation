@@ -1,6 +1,7 @@
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { OTPJoinTeam } from '@/components/OTPJoinTeam';
+import { TaskCompletionSubmit } from '@/components/TaskCompletionSubmit';
 import { CheckSquare, Clock, TrendingUp } from 'lucide-react';
 
 export default function TeamMemberDashboard() {
@@ -52,20 +53,7 @@ export default function TeamMemberDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-elevated">
-          <CardHeader>
-            <CardTitle>My Tasks</CardTitle>
-            <CardDescription>View and manage your assigned tasks</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg bg-gradient-accent p-6 text-white">
-              <h3 className="text-lg font-semibold mb-2">Welcome Team Member!</h3>
-              <p className="text-sm opacity-90">
-                Track your tasks, log effort hours, and collaborate with your team. AI helps optimize your workload.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <TaskCompletionSubmit />
       </div>
     </DashboardLayout>
   );
