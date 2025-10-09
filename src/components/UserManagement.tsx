@@ -7,7 +7,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { UserX, Users, Loader2 } from 'lucide-react';
+import { UserX, Users, Loader2, Pencil } from 'lucide-react';
+import { EditProfileDialog } from './EditProfileDialog';
 
 export function UserManagement() {
   const { profile } = useAuth();
@@ -15,6 +16,8 @@ export function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     if (profile?.role === 'admin') {
@@ -166,23 +169,34 @@ export function UserManagement() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            disabled={deleting === user.id}
-                          >
-                            {deleting === user.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <>
-                                <UserX className="mr-2 h-4 w-4" />
-                                Remove
-                              </>
-                            )}
-                          </Button>
-                        </AlertDialogTrigger>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingUser(user);
+                            setEditOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              disabled={deleting === user.id}
+                            >
+                              {deleting === user.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <UserX className="mr-2 h-4 w-4" />
+                                  Remove
+                                </>
+                              )}
+                            </Button>
+                          </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>
@@ -202,9 +216,10 @@ export function UserManagement() {
                             >
                               Remove User
                             </AlertDialogAction>
-                          </AlertDialogFooter>
+                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -213,6 +228,12 @@ export function UserManagement() {
           </div>
         )}
       </CardContent>
+      <EditProfileDialog
+        profile={editingUser}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onProfileUpdated={fetchUsers}
+      />
     </Card>
   );
 }

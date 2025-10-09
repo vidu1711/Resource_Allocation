@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { TeamManagement } from '@/components/TeamManagement';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { QRTeamInvite } from '@/components/QRTeamInvite';
+import { QRScanJoinTeam } from '@/components/QRScanJoinTeam';
 import { Users, Search, TrendingUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -23,8 +25,6 @@ export default function Teams() {
   }, [profile]);
 
   const fetchTeams = async () => {
-    if (!profile) return;
-    
     try {
       let query = supabase
         .from('teams')
@@ -32,29 +32,25 @@ export default function Teams() {
           *,
           profiles!teams_manager_id_fkey(full_name, email),
           team_members(count)
-        `)
-        .order('created_at', { ascending: false });
+        `);
 
-      // Filter based on role (admin sees all teams)
-      if (profile.role === 'manager') {
+      if (profile?.role === 'admin') {
+        // Admin sees all teams
+      } else if (profile?.role === 'manager') {
+        // Manager sees only their teams
         query = query.eq('manager_id', profile.id);
-      } else if (profile.role === 'team_lead' || profile.role === 'team_member') {
-        const { data: teamMemberships } = await supabase
+      } else if (profile?.id) {
+        // Team members/leads see only teams they're part of
+        const { data: memberTeams } = await supabase
           .from('team_members')
           .select('team_id')
           .eq('user_id', profile.id);
         
-        const teamIds = teamMemberships?.map(tm => tm.team_id) || [];
+        const teamIds = memberTeams?.map(m => m.team_id) || [];
         if (teamIds.length > 0) {
           query = query.in('id', teamIds);
-        } else {
-          // No teams found for this user
-          setTeams([]);
-          setLoading(false);
-          return;
         }
       }
-      // Admin role - no filter applied, sees all teams
 
       const { data, error } = await query;
 
@@ -87,6 +83,14 @@ export default function Teams() {
   return (
     <DashboardLayout title="Teams">
       <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Teams</h2>
+            <p className="text-muted-foreground">Manage and view team information</p>
+          </div>
+          <QRScanJoinTeam />
+        </div>
+
         {/* Stats Cards */}
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="shadow-elevated hover:shadow-glow transition-shadow">
@@ -160,6 +164,7 @@ export default function Teams() {
                       <TableHead>Manager</TableHead>
                       <TableHead>Members</TableHead>
                       <TableHead>Created</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -182,6 +187,11 @@ export default function Teams() {
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {new Date(team.created_at).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {(profile?.role === 'admin' || profile?.role === 'manager' || profile?.role === 'team_lead') && (
+                            <QRTeamInvite teamId={team.id} teamName={team.name} />
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
