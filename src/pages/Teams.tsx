@@ -35,7 +35,7 @@ export default function Teams() {
         `)
         .order('created_at', { ascending: false });
 
-      // Filter based on role
+      // Filter based on role (admin sees all teams)
       if (profile.role === 'manager') {
         query = query.eq('manager_id', profile.id);
       } else if (profile.role === 'team_lead' || profile.role === 'team_member') {
@@ -47,8 +47,14 @@ export default function Teams() {
         const teamIds = teamMemberships?.map(tm => tm.team_id) || [];
         if (teamIds.length > 0) {
           query = query.in('id', teamIds);
+        } else {
+          // No teams found for this user
+          setTeams([]);
+          setLoading(false);
+          return;
         }
       }
+      // Admin role - no filter applied, sees all teams
 
       const { data, error } = await query;
 

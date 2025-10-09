@@ -70,7 +70,7 @@ export default function Chat() {
 
   return (
     <DashboardLayout title="Team Chat">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-12rem)]">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-10rem)] overflow-hidden">
         {/* Project List Sidebar */}
         <Card className="lg:col-span-1 shadow-elevated h-full flex flex-col">
           <CardHeader className="flex-shrink-0">
