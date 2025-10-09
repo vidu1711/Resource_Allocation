@@ -15,6 +15,9 @@ import TeamLeadDashboard from "./pages/TeamLeadDashboard";
 import TeamMemberDashboard from "./pages/TeamMemberDashboard";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
+import Teams from "./pages/Teams";
+import Projects from "./pages/Projects";
+import Analytics from "./pages/Analytics";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,9 +38,12 @@ const App = () => (
               <Route path="/manager" element={<ProtectedRoute allowedRoles={['manager']}><ManagerDashboard /></ProtectedRoute>} />
               <Route path="/team-lead" element={<ProtectedRoute allowedRoles={['team_lead']}><TeamLeadDashboard /></ProtectedRoute>} />
               <Route path="/team-member" element={<ProtectedRoute allowedRoles={['team_member']}><TeamMemberDashboard /></ProtectedRoute>} />
-              <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-              <Route path="*" element={<NotFound />} />
+            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
+            <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
+            <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+            <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
         </TooltipProvider>

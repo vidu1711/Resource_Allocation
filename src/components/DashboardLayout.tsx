@@ -26,8 +26,18 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const getDashboardPath = () => {
+    switch (profile?.role) {
+      case 'admin': return '/admin';
+      case 'manager': return '/manager';
+      case 'team_lead': return '/team-lead';
+      case 'team_member': return '/team-member';
+      default: return '/dashboard';
+    }
+  };
+
   const navItems = [
-    { icon: Home, label: 'Dashboard', path: '/dashboard' },
+    { icon: Home, label: 'Dashboard', path: getDashboardPath() },
     { icon: Users, label: 'Teams', path: '/teams' },
     { icon: FolderKanban, label: 'Projects', path: '/projects' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics' },
@@ -74,7 +84,11 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                // For Dashboard, check if we're on any role-specific dashboard page
+                const isDashboardActive = item.label === 'Dashboard' && 
+                  ['/admin', '/manager', '/team-lead', '/team-member', '/dashboard'].includes(location.pathname);
+                const isActive = isDashboardActive || location.pathname === item.path;
+                
                 return (
                   <Button
                     key={item.path}
