@@ -19,6 +19,7 @@ export default function Analytics() {
     effortByUser: [],
     projectTimeline: [],
     teamPerformance: [],
+    userActivity: [],
   });
   const { toast } = useToast();
 
@@ -102,12 +103,38 @@ export default function Analytics() {
         projects: t.projects?.[0]?.count || 0,
       })) || [];
 
+      // Fetch user activity logs (last 7 days)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      const { data: activityLogs } = await supabase
+        .from('user_activity_logs')
+        .select('activity_type, activity_time, profiles(full_name)')
+        .gte('activity_time', sevenDaysAgo.toISOString())
+        .order('activity_time', { ascending: true });
+
+      // Group activity by date
+      const activityByDate = new Map();
+      activityLogs?.forEach(log => {
+        const date = new Date(log.activity_time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const current = activityByDate.get(date) || { date, logins: 0, logouts: 0 };
+        if (log.activity_type === 'login') {
+          current.logins++;
+        } else if (log.activity_type === 'logout') {
+          current.logouts++;
+        }
+        activityByDate.set(date, current);
+      });
+
+      const userActivity = Array.from(activityByDate.values());
+
       setAnalytics({
         projectsByStatus,
         tasksByStatus,
         effortByUser,
         projectTimeline,
         teamPerformance,
+        userActivity,
       });
     } catch (error: any) {
       toast({
@@ -178,10 +205,11 @@ export default function Analytics() {
 
         {/* Charts */}
         <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="tasks">Task Analytics</TabsTrigger>
             <TabsTrigger value="team">Team Performance</TabsTrigger>
+            <TabsTrigger value="activity">User Activity</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
@@ -322,6 +350,34 @@ export default function Analytics() {
                 ) : (
                   <div className="flex items-center justify-center h-full text-muted-foreground">
                     No team data available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="activity" className="space-y-4">
+            <Card className="shadow-elevated">
+              <CardHeader>
+                <CardTitle>User Login/Logout Activity</CardTitle>
+                <CardDescription>Daily login and logout patterns (Last 7 days)</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[400px]">
+                {analytics.userActivity.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={analytics.userActivity}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="logins" stroke="hsl(var(--primary))" name="Logins" />
+                      <Line type="monotone" dataKey="logouts" stroke="hsl(var(--secondary))" name="Logouts" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    No activity data available
                   </div>
                 )}
               </CardContent>

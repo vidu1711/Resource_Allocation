@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { ManualLoginLogout } from '@/components/ManualLoginLogout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -120,6 +121,8 @@ export default function Settings() {
             </div>
           </CardContent>
         </Card>
+
+        <ManualLoginLogout />
 
         <div className="flex justify-end">
           <Button onClick={handleSave} disabled={loading}>

@@ -92,23 +92,35 @@ export type Database = {
       project_messages: {
         Row: {
           created_at: string
+          deleted_for_everyone: boolean | null
+          deleted_for_me: string[] | null
+          edited_at: string | null
           id: string
           message: string
           project_id: string
+          reply_to_id: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
+          deleted_for_everyone?: boolean | null
+          deleted_for_me?: string[] | null
+          edited_at?: string | null
           id?: string
           message: string
           project_id: string
+          reply_to_id?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
+          deleted_for_everyone?: boolean | null
+          deleted_for_me?: string[] | null
+          edited_at?: string | null
           id?: string
           message?: string
           project_id?: string
+          reply_to_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -120,10 +132,58 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "project_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "project_messages_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_reports: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          report_content: string
+          report_date: string
+          report_title: string
+          submitted_by: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          report_content: string
+          report_date?: string
+          report_title: string
+          submitted_by: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          report_content?: string
+          report_date?: string
+          report_title?: string
+          submitted_by?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reports_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -500,6 +560,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_activity_logs: {
+        Row: {
+          activity_time: string
+          activity_type: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          activity_time?: string
+          activity_type: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          activity_time?: string
+          activity_type?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_skills: {
         Row: {

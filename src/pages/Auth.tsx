@@ -67,12 +67,21 @@ export default function Auth() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) throw error;
+
+      // Log login activity
+      if (data.user) {
+        await supabase.from('user_activity_logs').insert({
+          user_id: data.user.id,
+          activity_type: 'login',
+          activity_time: new Date().toISOString(),
+        });
+      }
 
       toast({
         title: 'Welcome back!',

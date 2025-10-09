@@ -5,11 +5,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2, Users } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, ChevronDown } from 'lucide-react';
 import { OTPGenerator } from './OTPGenerator';
+import { TeamMembersList } from './TeamMembersList';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface Team {
@@ -215,41 +217,53 @@ export function TeamManagement() {
       ) : (
         <div className="grid gap-4">
           {teams.map((team) => (
-            <Card key={team.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5 text-primary" />
-                      {team.name}
-                    </CardTitle>
-                    <CardDescription>{team.description}</CardDescription>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => openEditDialog(team)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setDeletingTeam(team)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button onClick={() => setSelectedTeam(team.id)} size="sm">
-                          Generate OTP
+            <Collapsible key={team.id}>
+              <Card>
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-primary" />
+                        {team.name}
+                      </CardTitle>
+                      <CardDescription>{team.description}</CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <CollapsibleTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <ChevronDown className="h-4 w-4" />
                         </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Generate Team Invite</DialogTitle>
-                          <DialogDescription>Create an OTP code for {team.name}</DialogDescription>
-                        </DialogHeader>
-                        {selectedTeam && <OTPGenerator teamId={selectedTeam} onOTPGenerated={fetchTeams} />}
-                      </DialogContent>
-                    </Dialog>
+                      </CollapsibleTrigger>
+                      <Button variant="outline" size="sm" onClick={() => openEditDialog(team)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setDeletingTeam(team)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button onClick={() => setSelectedTeam(team.id)} size="sm">
+                            Generate OTP
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Generate Team Invite</DialogTitle>
+                            <DialogDescription>Create an OTP code for {team.name}</DialogDescription>
+                          </DialogHeader>
+                          {selectedTeam && <OTPGenerator teamId={selectedTeam} onOTPGenerated={fetchTeams} />}
+                        </DialogContent>
+                      </Dialog>
+                    </div>
                   </div>
-                </div>
-              </CardHeader>
-            </Card>
+                </CardHeader>
+                <CollapsibleContent>
+                  <CardContent>
+                    <TeamMembersList teamId={team.id} />
+                  </CardContent>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
           ))}
         </div>
       )}

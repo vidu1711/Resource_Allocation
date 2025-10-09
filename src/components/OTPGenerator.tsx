@@ -22,7 +22,8 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
   const { profile } = useAuth();
 
   const generateOTP = () => {
-    return Math.random().toString(36).substring(2, 8).toUpperCase();
+    // Generate 6-digit numeric OTP
+    return Math.floor(100000 + Math.random() * 900000).toString();
   };
 
   const handleGenerateOTP = async () => {
@@ -32,7 +33,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
     try {
       const otp = generateOTP();
       const expiresAt = new Date();
-      expiresAt.setHours(expiresAt.getHours() + 24); // OTP valid for 24 hours
+      expiresAt.setMinutes(expiresAt.getMinutes() + 10); // OTP valid for 10 minutes
 
       const { error } = await supabase.from('team_invites').insert({
         team_id: teamId,
@@ -124,7 +125,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
               Copy OTP
             </Button>
             <p className="text-xs text-white/70 text-center">
-              Valid for 24 hours
+              Valid for 10 minutes
             </p>
           </div>
         )}

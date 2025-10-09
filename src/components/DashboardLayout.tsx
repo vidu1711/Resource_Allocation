@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { LogOut, Rocket, Home, Users, FolderKanban, Settings, User, BarChart3 } from 'lucide-react';
+import { LogOut, Rocket, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +40,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
     { icon: Home, label: 'Dashboard', path: getDashboardPath() },
     { icon: Users, label: 'Teams', path: '/teams' },
     { icon: FolderKanban, label: 'Projects', path: '/projects' },
+    { icon: MessageSquare, label: 'Chat', path: '/chat' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics' },
   ];
 

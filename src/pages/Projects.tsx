@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { CreateProjectDialog } from '@/components/CreateProjectDialog';
-import { ProjectChat } from '@/components/ProjectChat';
+import { ReportSubmission } from '@/components/ReportSubmission';
+import { EnhancedProjectChat } from '@/components/EnhancedProjectChat';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { FolderKanban, Search, TrendingUp, MessageSquare, Calendar } from 'lucide-react';
+import { FolderKanban, Search, TrendingUp, MessageSquare, Calendar, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function Projects() {
@@ -150,6 +151,7 @@ export default function Projects() {
                     className="pl-8"
                   />
                 </div>
+                <ReportSubmission projects={filteredProjects} onReportSubmitted={fetchProjects} />
                 {(profile?.role === 'manager' || profile?.role === 'admin') && (
                   <CreateProjectDialog onProjectCreated={fetchProjects} />
                 )}
@@ -232,7 +234,7 @@ export default function Projects() {
                               <DialogHeader>
                                 <DialogTitle>Project Chat - {project.name}</DialogTitle>
                               </DialogHeader>
-                              {selectedProject && <ProjectChat projectId={selectedProject} />}
+                              {selectedProject && <EnhancedProjectChat projectId={selectedProject} />}
                             </DialogContent>
                           </Dialog>
                         </TableCell>

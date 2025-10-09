@@ -28,7 +28,7 @@ export function OTPJoinTeam({ onJoinSuccess }: OTPJoinTeamProps) {
       const { data: invite, error: inviteError } = await supabase
         .from('team_invites')
         .select('*')
-        .eq('otp', otp.toUpperCase())
+        .eq('otp', otp)
         .eq('is_used', false)
         .gt('expires_at', new Date().toISOString())
         .single();
@@ -108,9 +108,9 @@ export function OTPJoinTeam({ onJoinSuccess }: OTPJoinTeamProps) {
             <Input
               id="otp"
               type="text"
-              placeholder="ABC123"
+              placeholder="123456"
               value={otp}
-              onChange={(e) => setOtp(e.target.value.toUpperCase())}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
               className="font-mono text-lg tracking-wider text-center"
               maxLength={6}
               required
