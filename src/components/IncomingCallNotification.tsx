@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { Phone, PhoneOff } from 'lucide-react';
 
 interface IncomingCall {
@@ -102,6 +101,7 @@ export function IncomingCallNotification({ onAccept, onReject }: IncomingCallNot
     if (incomingCall) {
       onAccept(incomingCall.id);
       setIncomingCall(null);
+      toast.dismiss(`call-${incomingCall.id}`);
     }
   };
 
@@ -114,41 +114,46 @@ export function IncomingCallNotification({ onAccept, onReject }: IncomingCallNot
       
       onReject(incomingCall.id);
       setIncomingCall(null);
+      toast.dismiss(`call-${incomingCall.id}`);
     }
   };
 
-  if (!incomingCall) return null;
-
-  return (
-    <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-top">
-      <Card className="p-4 shadow-elevated border-primary/50 min-w-[300px]">
-        <div className="space-y-3">
+  useEffect(() => {
+    if (incomingCall) {
+      toast(
+        <div className="flex flex-col gap-3 w-full">
           <div>
-            <p className="font-semibold text-lg">{incomingCall.caller_name}</p>
+            <p className="font-semibold text-base">{incomingCall.caller_name}</p>
             <p className="text-sm text-muted-foreground">
               Calling from {incomingCall.project_name}
             </p>
           </div>
           
           <div className="flex gap-2">
-            <Button
+            <button
               onClick={handleAccept}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              className="flex-1 inline-flex items-center justify-center rounded-md bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-sm font-medium"
             >
               <Phone className="h-4 w-4 mr-2" />
               Accept
-            </Button>
-            <Button
+            </button>
+            <button
               onClick={handleReject}
-              variant="destructive"
-              className="flex-1"
+              className="flex-1 inline-flex items-center justify-center rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground px-3 py-2 text-sm font-medium"
             >
               <PhoneOff className="h-4 w-4 mr-2" />
               Reject
-            </Button>
+            </button>
           </div>
-        </div>
-      </Card>
-    </div>
-  );
+        </div>,
+        {
+          id: `call-${incomingCall.id}`,
+          duration: 30000,
+          position: 'top-right',
+        }
+      );
+    }
+  }, [incomingCall]);
+
+  return null;
 }

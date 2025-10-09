@@ -83,11 +83,6 @@ export default function Auth() {
         });
       }
 
-      toast({
-        title: 'Welcome back!',
-        description: 'Successfully signed in.',
-      });
-      
       navigate('/dashboard');
     } catch (error: any) {
       toast({
