@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { CreateProjectDialog } from '@/components/CreateProjectDialog';
 import { ReportSubmission } from '@/components/ReportSubmission';
 import { EnhancedProjectChat } from '@/components/EnhancedProjectChat';
+import { ProjectTimeline } from '@/components/ProjectTimeline';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -220,23 +221,35 @@ export default function Projects() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSelectedProject(project.id)}
-                              >
-                                <MessageSquare className="h-4 w-4" />
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl max-h-[80vh]">
-                              <DialogHeader>
-                                <DialogTitle>Project Chat - {project.name}</DialogTitle>
-                              </DialogHeader>
-                              {selectedProject && <EnhancedProjectChat projectId={selectedProject} />}
-                            </DialogContent>
-                          </Dialog>
+                          <div className="flex gap-2">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MessageSquare className="h-4 w-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl h-[80vh]">
+                                <DialogHeader>
+                                  <DialogTitle>Project Chat - {project.name}</DialogTitle>
+                                </DialogHeader>
+                                <EnhancedProjectChat projectId={project.id} />
+                              </DialogContent>
+                            </Dialog>
+                            
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <Calendar className="h-4 w-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-2xl">
+                                <DialogHeader>
+                                  <DialogTitle>Timeline - {project.name}</DialogTitle>
+                                </DialogHeader>
+                                <ProjectTimeline projectId={project.id} />
+                              </DialogContent>
+                            </Dialog>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

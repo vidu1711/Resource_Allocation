@@ -62,30 +62,39 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          bio: string | null
           created_at: string
+          department: string | null
           email: string
           full_name: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
+          years_experience: number | null
         }
         Insert: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          department?: string | null
           email: string
           full_name?: string | null
           id: string
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
+          years_experience?: number | null
         }
         Update: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          department?: string | null
           email?: string
           full_name?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
+          years_experience?: number | null
         }
         Relationships: []
       }
@@ -203,6 +212,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "project_reports_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_timeline: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          milestone_date: string
+          milestone_name: string
+          project_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          milestone_date: string
+          milestone_name: string
+          project_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          milestone_date?: string
+          milestone_name?: string
+          project_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_timeline_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"

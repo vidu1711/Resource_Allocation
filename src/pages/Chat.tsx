@@ -72,16 +72,16 @@ export default function Chat() {
     <DashboardLayout title="Team Chat">
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-12rem)]">
         {/* Project List Sidebar */}
-        <Card className="lg:col-span-1 shadow-elevated">
-          <CardHeader>
+        <Card className="lg:col-span-1 shadow-elevated h-full flex flex-col">
+          <CardHeader className="flex-shrink-0">
             <CardTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
+              <MessageSquare className="h-5 w-5 text-primary" />
               Projects
             </CardTitle>
             <CardDescription>Select a project to chat</CardDescription>
           </CardHeader>
-          <CardContent className="p-0">
-            <ScrollArea className="h-[calc(100vh-18rem)]">
+          <CardContent className="p-0 flex-1 overflow-hidden">
+            <ScrollArea className="h-full">
               {loading ? (
                 <div className="p-4 text-center text-muted-foreground">Loading...</div>
               ) : projects.length === 0 ? (
@@ -92,9 +92,9 @@ export default function Chat() {
                     <button
                       key={project.id}
                       onClick={() => setSelectedProjectId(project.id)}
-                      className={`w-full text-left p-3 rounded-lg transition-colors ${
+                      className={`w-full text-left p-3 rounded-lg transition-all ${
                         selectedProjectId === project.id
-                          ? 'bg-primary text-primary-foreground'
+                          ? 'bg-gradient-primary text-primary-foreground shadow-glow'
                           : 'hover:bg-accent'
                       }`}
                     >
@@ -113,7 +113,7 @@ export default function Chat() {
         </Card>
 
         {/* Chat Area */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-3 h-full">
           {selectedProjectId ? (
             <EnhancedProjectChat projectId={selectedProjectId} />
           ) : (

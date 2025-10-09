@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { OTPGenerator } from '@/components/OTPGenerator';
 import { OTPJoinTeam } from '@/components/OTPJoinTeam';
+import { AITaskAllocator } from '@/components/AITaskAllocator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Plus, CheckSquare, Users, AlertTriangle, UserPlus } from 'lucide-react';
@@ -134,28 +136,41 @@ export default function TeamLeadDashboard() {
           </Card>
         </div>
 
-        <Card className="shadow-elevated">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Team Management</CardTitle>
-                <CardDescription>Assign tasks and track team performance</CardDescription>
-              </div>
-              <Button className="bg-gradient-primary hover:opacity-90">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Task
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg bg-gradient-secondary p-6 text-white">
-              <h3 className="text-lg font-semibold mb-2">Team Lead Dashboard</h3>
-              <p className="text-sm opacity-90">
-                Use AI-powered task allocation to assign work based on team member skills and availability.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="tasks" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="tasks">Task Management</TabsTrigger>
+            <TabsTrigger value="ai">AI Allocation</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="tasks">
+            <Card className="shadow-elevated">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Team Management</CardTitle>
+                    <CardDescription>Assign tasks and track team performance</CardDescription>
+                  </div>
+                  <Button className="bg-gradient-primary hover:opacity-90">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Task
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="rounded-xl bg-gradient-secondary p-6 text-white shadow-glow">
+                  <h3 className="text-lg font-semibold mb-2">Team Lead Dashboard</h3>
+                  <p className="text-sm opacity-90">
+                    Use AI-powered task allocation to assign work based on team member skills and availability.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="ai">
+            <AITaskAllocator />
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );

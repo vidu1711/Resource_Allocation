@@ -8,6 +8,7 @@ import { OTPGenerator } from '@/components/OTPGenerator';
 import { CreateTeamDialog } from '@/components/CreateTeamDialog';
 import { CreateProjectDialog } from '@/components/CreateProjectDialog';
 import { TeamManagement } from '@/components/TeamManagement';
+import { AITaskAllocator } from '@/components/AITaskAllocator';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Plus, FolderKanban, Users as UsersIcon, TrendingUp } from 'lucide-react';
@@ -186,29 +187,7 @@ export default function ManagerDashboard() {
           </TabsContent>
 
           <TabsContent value="forecast" className="space-y-4">
-            <Card className="shadow-elevated">
-              <CardHeader>
-                <CardTitle>AI-Powered Forecasting</CardTitle>
-                <CardDescription>Predictive insights for resource planning</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-                    <h4 className="font-semibold mb-2">Effort Prediction</h4>
-                    <p className="text-sm text-muted-foreground">
-                      AI analyzes historical data to predict task completion times and optimal team member allocation.
-                    </p>
-                  </div>
-                  
-                  <div className="rounded-lg border border-secondary/20 bg-secondary/5 p-4">
-                    <h4 className="font-semibold mb-2">Smart Task Assignment</h4>
-                    <p className="text-sm text-muted-foreground">
-                      The AI allocator recommends the best team member for each task based on skills, workload, and experience.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <AITaskAllocator />
           </TabsContent>
         </Tabs>
       </div>

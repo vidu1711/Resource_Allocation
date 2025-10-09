@@ -107,38 +107,40 @@ export default function AdminDashboard() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
-            <Card className="shadow-elevated">
-              <CardHeader>
-                <CardTitle>System Overview</CardTitle>
-                <CardDescription>
-                  Complete visibility into all system activities
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="rounded-lg bg-gradient-primary p-6 text-white">
-                  <h3 className="text-lg font-semibold mb-2">Admin Control Panel</h3>
-                  <p className="text-sm opacity-90">
-                    As an administrator, you have full access to manage users, teams, projects, and system-wide settings.
-                    Use the tabs above to navigate to different sections.
-                  </p>
-                </div>
-                
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-lg border p-4">
-                    <h4 className="font-semibold mb-2">User Management</h4>
-                    <p className="text-sm text-muted-foreground">
-                      View, edit, and manage all user accounts and roles across the system.
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="shadow-elevated border-primary/10">
+                <CardHeader>
+                  <CardTitle>System Overview</CardTitle>
+                  <CardDescription>
+                    Complete visibility into all system activities
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="rounded-xl bg-gradient-primary p-6 text-white shadow-glow">
+                    <h3 className="text-lg font-semibold mb-2">Admin Control Panel</h3>
+                    <p className="text-sm opacity-90">
+                      As an administrator, you have full access to manage users, teams, projects, and system-wide settings.
+                      Use the tabs above to navigate to different sections.
                     </p>
                   </div>
-                  <div className="rounded-lg border p-4">
-                    <h4 className="font-semibold mb-2">Project Oversight</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Monitor all projects, track progress, and analyze resource utilization.
-                    </p>
+                  
+                  <div className="grid gap-4">
+                    <div className="rounded-lg border border-primary/20 p-4 bg-gradient-accent/5">
+                      <h4 className="font-semibold mb-2">User Management</h4>
+                      <p className="text-sm text-muted-foreground">
+                        View, edit, and manage all user accounts and roles across the system.
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-secondary/20 p-4 bg-secondary/5">
+                      <h4 className="font-semibold mb-2">Project Oversight</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Monitor all projects, track progress, and analyze resource utilization.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="users">

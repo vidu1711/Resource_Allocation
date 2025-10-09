@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
@@ -401,15 +400,15 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
   };
 
   return (
-    <Card className="h-full flex flex-col shadow-elevated">
-      <CardHeader>
+    <Card className="h-full flex flex-col shadow-elevated border-primary/10">
+      <CardHeader className="flex-shrink-0 border-b bg-gradient-primary/5">
         <CardTitle className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5" />
+          <MessageCircle className="h-5 w-5 text-primary" />
           Project Chat
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col p-0">
-        <ScrollArea className="flex-1 px-4" ref={scrollRef}>
+      <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+        <div className="flex-1 overflow-y-auto px-4" ref={scrollRef}>
           <div className="space-y-4 py-4">
             {messages.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
@@ -525,7 +524,14 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
+
+        {/* Typing Indicator */}
+        {typingUsers.length > 0 && (
+          <div className="px-4 py-2 text-xs text-muted-foreground bg-muted/30 border-t flex-shrink-0">
+            {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing...
+          </div>
+        )}
 
         {selectedAttachment && (
           <div className="px-4 py-2 border-t">
@@ -548,20 +554,53 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
           </div>
         )}
 
-        <form onSubmit={handleSend} className="p-4 border-t flex gap-2">
-          <MessageAttachment onAttachmentSelect={setSelectedAttachment} />
-          <Input
-            value={newMessage}
-            onChange={(e) => {
-              setNewMessage(e.target.value);
-              handleTyping();
-            }}
-            placeholder="Type your message..."
-            disabled={loading}
-          />
-          <Button type="submit" disabled={loading || (!newMessage.trim() && !selectedAttachment)}>
-            <Send className="h-4 w-4" />
-          </Button>
+        {/* Input Area */}
+        <form onSubmit={handleSend} className="border-t p-4 space-y-2 flex-shrink-0 bg-card">
+          {replyingTo && (
+            <div className="flex items-center gap-2 text-xs bg-primary/10 p-2 rounded-lg border border-primary/20">
+              <Reply className="h-3 w-3 text-primary" />
+              <span>Replying to {replyingTo.profiles?.full_name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setReplyingTo(null)}
+                className="ml-auto h-5 w-5 p-0"
+              >
+                ×
+              </Button>
+            </div>
+          )}
+          
+          {selectedAttachment && (
+            <div className="p-2 bg-muted rounded-lg">
+              <AttachmentDisplay
+                attachment={selectedAttachment}
+                onRemove={() => setSelectedAttachment(null)}
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <MessageAttachment onAttachmentSelect={setSelectedAttachment} />
+            <Input
+              value={newMessage}
+              onChange={(e) => {
+                setNewMessage(e.target.value);
+                handleTyping();
+              }}
+              placeholder="Type a message..."
+              className="flex-1"
+            />
+            <Button 
+              type="submit" 
+              disabled={loading || (!newMessage.trim() && !selectedAttachment)} 
+              size="icon"
+              className="bg-gradient-primary hover:opacity-90"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
         </form>
       </CardContent>
 
