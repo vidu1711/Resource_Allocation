@@ -7,6 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Users, Clock, Target, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ResourceDashboard } from '@/components/ResourceDashboard';
+import { WorkloadVisualization } from '@/components/WorkloadVisualization';
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--warning))'];
 
@@ -150,6 +152,9 @@ export default function Analytics() {
   return (
     <DashboardLayout title="Analytics">
       <div className="space-y-6">
+        {/* Resource Dashboard */}
+        <ResourceDashboard />
+
         {/* Summary Cards */}
         <div className="grid gap-4 md:grid-cols-4">
           <Card className="shadow-elevated hover:shadow-glow transition-shadow">
@@ -205,11 +210,12 @@ export default function Analytics() {
 
         {/* Charts */}
         <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="tasks">Task Analytics</TabsTrigger>
             <TabsTrigger value="team">Team Performance</TabsTrigger>
             <TabsTrigger value="activity">User Activity</TabsTrigger>
+            <TabsTrigger value="workload">Workload</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
@@ -382,6 +388,10 @@ export default function Analytics() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="workload" className="space-y-4">
+            <WorkloadVisualization />
           </TabsContent>
         </Tabs>
       </div>

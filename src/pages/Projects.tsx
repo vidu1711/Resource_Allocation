@@ -13,8 +13,9 @@ import { ProjectTimeline } from '@/components/ProjectTimeline';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { FolderKanban, Search, TrendingUp, MessageSquare, Calendar, Edit } from 'lucide-react';
+import { FolderKanban, Search, TrendingUp, MessageSquare, Calendar, Edit, BarChart2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { GanttChart } from '@/components/GanttChart';
 
 export default function Projects() {
   const { profile } = useAuth();
@@ -265,6 +266,20 @@ export default function Projects() {
                                   <DialogTitle>Timeline - {project.name}</DialogTitle>
                                 </DialogHeader>
                                 <ProjectTimeline projectId={project.id} />
+                              </DialogContent>
+                            </Dialog>
+                            
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="ghost" size="sm" title="Gantt Chart">
+                                  <BarChart2 className="h-4 w-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-6xl">
+                                <DialogHeader>
+                                  <DialogTitle>Gantt Chart - {project.name}</DialogTitle>
+                                </DialogHeader>
+                                <GanttChart projectId={project.id} />
                               </DialogContent>
                             </Dialog>
                           </div>
