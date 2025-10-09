@@ -20,6 +20,7 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [qrData, setQrData] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState<string | null>(null);
   const [role, setRole] = useState<string>('team_member');
   const [timeLeft, setTimeLeft] = useState(30);
 
@@ -31,12 +32,16 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
       // Generate unique code
       const code = `TEAM_${teamId}_${Date.now()}_${Math.random().toString(36).substring(7)}`;
       
-      // Insert QR invite
+      // Generate 6-digit OTP
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Insert QR invite with OTP
       const { data, error } = await supabase
         .from('qr_team_invites')
         .insert({
           team_id: teamId,
           qr_code: code,
+          otp: otp,
           created_by: profile.id,
           role: role as any,
         })
@@ -46,6 +51,7 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
       if (error) throw error;
 
       setQrData(code);
+      setOtpCode(data.otp);
       
       // Start countdown
       let time = 30;
@@ -55,16 +61,17 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
         if (time <= 0) {
           clearInterval(interval);
           setQrData(null);
+          setOtpCode(null);
           toast({
-            title: 'QR Code Expired',
-            description: 'Please generate a new QR code',
+            title: 'Invite Expired',
+            description: 'Please generate a new invitation',
           });
         }
       }, 1000);
 
       toast({
-        title: 'QR Code Generated',
-        description: 'Valid for 30 seconds',
+        title: 'Invitation Generated',
+        description: 'QR code and OTP valid for 30 seconds',
       });
     } catch (error: any) {
       toast({
@@ -81,6 +88,7 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
     setOpen(newOpen);
     if (!newOpen) {
       setQrData(null);
+      setOtpCode(null);
       setTimeLeft(30);
     }
   };
@@ -95,9 +103,9 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Generate QR Code Invite</DialogTitle>
+          <DialogTitle>Generate Team Invitation</DialogTitle>
           <DialogDescription>
-            Create a QR code for {teamName} (valid for 30 seconds)
+            Create QR code and OTP for {teamName} (valid for 30 seconds)
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -134,12 +142,24 @@ export function QRTeamInvite({ teamId, teamName }: QRTeamInviteProps) {
               <div className="bg-white p-4 rounded-lg">
                 <QRCodeSVG value={qrData} size={256} />
               </div>
-              <div className="flex items-center gap-2 text-sm">
+              
+              <div className="w-full space-y-2">
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <span>OR enter OTP manually</span>
+                </div>
+                <div className="bg-primary/10 border-2 border-primary rounded-lg p-4">
+                  <p className="text-xs text-center text-muted-foreground mb-1">6-Digit OTP</p>
+                  <p className="text-3xl font-bold text-center tracking-widest">{otpCode}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm text-destructive">
                 <Timer className="h-4 w-4" />
                 <span>Expires in {timeLeft} seconds</span>
               </div>
+              
               <p className="text-xs text-muted-foreground text-center">
-                Scan this QR code to join {teamName}
+                Scan QR code or share the OTP to join {teamName}
               </p>
             </div>
           )}

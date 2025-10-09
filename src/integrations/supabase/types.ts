@@ -321,6 +321,7 @@ export type Database = {
           expires_at: string
           id: string
           is_used: boolean
+          otp: string
           qr_code: string
           role: Database["public"]["Enums"]["app_role"]
           team_id: string
@@ -332,6 +333,7 @@ export type Database = {
           expires_at?: string
           id?: string
           is_used?: boolean
+          otp?: string
           qr_code: string
           role?: Database["public"]["Enums"]["app_role"]
           team_id: string
@@ -343,6 +345,7 @@ export type Database = {
           expires_at?: string
           id?: string
           is_used?: boolean
+          otp?: string
           qr_code?: string
           role?: Database["public"]["Enums"]["app_role"]
           team_id?: string
