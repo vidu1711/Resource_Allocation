@@ -22,7 +22,13 @@ export function AITaskAllocator({ projectId }: AITaskAllocatorProps) {
     try {
       let query = supabase
         .from('tasks')
-        .select('*')
+        .select(`
+          *,
+          projects(
+            team_id,
+            teams(name)
+          )
+        `)
         .eq('status', 'pending');
       
       if (projectId) {
@@ -79,6 +85,23 @@ export function AITaskAllocator({ projectId }: AITaskAllocatorProps) {
     if (!recommendation?.recommendedMember?.id || !selectedTask) return;
 
     try {
+      // Check if task is already assigned to this user
+      const { data: existing } = await supabase
+        .from('task_assignments')
+        .select('id')
+        .eq('task_id', selectedTask)
+        .eq('user_id', recommendation.recommendedMember.id)
+        .maybeSingle();
+
+      if (existing) {
+        toast({
+          variant: 'destructive',
+          title: 'Already Assigned',
+          description: 'This task is already assigned to this team member',
+        });
+        return;
+      }
+
       const { error } = await supabase.from('task_assignments').insert({
         task_id: selectedTask,
         user_id: recommendation.recommendedMember.id,
@@ -101,7 +124,7 @@ export function AITaskAllocator({ projectId }: AITaskAllocatorProps) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to assign task',
+        description: error.message || 'Failed to assign task',
       });
     }
   };

@@ -19,6 +19,7 @@ import Teams from "./pages/Teams";
 import Projects from "./pages/Projects";
 import Analytics from "./pages/Analytics";
 import Chat from "./pages/Chat";
+import Tasks from "./pages/Tasks";
 import BulkUserImport from "./pages/BulkUserImport";
 import NotFound from "./pages/NotFound";
 
@@ -46,6 +47,7 @@ const App = () => (
             <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
             <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
             <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+            <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
             <Route path="/bulk-import" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><BulkUserImport /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
             </Routes>

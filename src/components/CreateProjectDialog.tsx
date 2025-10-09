@@ -39,10 +39,15 @@ export function CreateProjectDialog({ onProjectCreated, trigger }: CreateProject
 
   const fetchTeams = async () => {
     if (!profile) return;
-    const { data } = await supabase
-      .from('teams')
-      .select('*')
-      .eq('manager_id', profile.id);
+    
+    let query = supabase.from('teams').select('*');
+    
+    // Admin sees all teams, manager sees only their teams
+    if (profile.role === 'manager') {
+      query = query.eq('manager_id', profile.id);
+    }
+    
+    const { data } = await query;
     setTeams(data || []);
   };
 

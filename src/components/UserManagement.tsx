@@ -70,6 +70,12 @@ export function UserManagement() {
         .delete()
         .eq('user_id', userId);
 
+      // Delete team invites where user was the one who used it
+      await supabase
+        .from('team_invites')
+        .delete()
+        .eq('used_by', userId);
+
       // Delete user profile
       const { error } = await supabase
         .from('profiles')
