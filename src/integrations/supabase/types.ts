@@ -91,39 +91,61 @@ export type Database = {
       }
       project_messages: {
         Row: {
+          attachments: Json | null
           created_at: string
           deleted_for_everyone: boolean | null
           deleted_for_me: string[] | null
           edited_at: string | null
+          forwarded_from_id: string | null
           id: string
+          is_forwarded: boolean | null
           message: string
           project_id: string
+          reactions: Json | null
+          read_by: string[] | null
           reply_to_id: string | null
           user_id: string
         }
         Insert: {
+          attachments?: Json | null
           created_at?: string
           deleted_for_everyone?: boolean | null
           deleted_for_me?: string[] | null
           edited_at?: string | null
+          forwarded_from_id?: string | null
           id?: string
+          is_forwarded?: boolean | null
           message: string
           project_id: string
+          reactions?: Json | null
+          read_by?: string[] | null
           reply_to_id?: string | null
           user_id: string
         }
         Update: {
+          attachments?: Json | null
           created_at?: string
           deleted_for_everyone?: boolean | null
           deleted_for_me?: string[] | null
           edited_at?: string | null
+          forwarded_from_id?: string | null
           id?: string
+          is_forwarded?: boolean | null
           message?: string
           project_id?: string
+          reactions?: Json | null
+          read_by?: string[] | null
           reply_to_id?: string | null
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "project_messages_forwarded_from_id_fkey"
+            columns: ["forwarded_from_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "project_messages_project_id_fkey"
             columns: ["project_id"]
@@ -555,6 +577,45 @@ export type Database = {
           {
             foreignKeyName: "teams_manager_id_fkey"
             columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      typing_indicators: {
+        Row: {
+          id: string
+          is_typing: boolean
+          project_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_typing?: boolean
+          project_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_typing?: boolean
+          project_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "typing_indicators_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "typing_indicators_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

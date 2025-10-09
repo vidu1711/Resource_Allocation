@@ -8,8 +8,23 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical } from 'lucide-react';
+import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckCheck, Forward } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MessageReactions } from './MessageReactions';
+import { MessageAttachment, AttachmentDisplay } from './MessageAttachment';
+
+interface Reaction {
+  emoji: string;
+  user_id: string;
+  user_name: string;
+}
+
+interface Attachment {
+  type: 'image' | 'file';
+  url: string;
+  name: string;
+  size?: number;
+}
 
 interface Message {
   id: string;
@@ -21,6 +36,10 @@ interface Message {
   deleted_for_me: string[];
   deleted_for_everyone: boolean;
   reply_to_id: string | null;
+  reactions?: Reaction[];
+  attachments?: Attachment[];
+  is_forwarded?: boolean;
+  read_by?: string[];
   profiles: {
     full_name: string;
     role: string;
@@ -28,7 +47,7 @@ interface Message {
   reply_to?: {
     message: string;
     profiles: { full_name: string };
-  };
+  } | null;
 }
 
 interface ProjectChatProps {
@@ -44,7 +63,11 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [editedContent, setEditedContent] = useState('');
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [selectedAttachment, setSelectedAttachment] = useState<Attachment | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
     fetchMessages();
@@ -61,10 +84,30 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
         },
         () => fetchMessages()
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'typing_indicators',
+          filter: `project_id=eq.${projectId}`,
+        },
+        async () => {
+          const { data } = await supabase
+            .from('typing_indicators')
+            .select('user_id, profiles:user_id(full_name)')
+            .eq('project_id', projectId)
+            .eq('is_typing', true)
+            .neq('user_id', profile?.id);
+          
+          setTypingUsers(data?.map((d: any) => d.profiles?.full_name).filter(Boolean) || []);
+        }
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
+      updateTypingStatus(false);
     };
   }, [projectId]);
 
@@ -78,17 +121,54 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
     }
   };
 
+  const updateTypingStatus = async (typing: boolean) => {
+    if (!profile) return;
+    
+    try {
+      if (typing) {
+        await supabase
+          .from('typing_indicators')
+          .upsert({
+            project_id: projectId,
+            user_id: profile.id,
+            is_typing: true,
+            updated_at: new Date().toISOString(),
+          });
+      } else {
+        await supabase
+          .from('typing_indicators')
+          .delete()
+          .eq('project_id', projectId)
+          .eq('user_id', profile.id);
+      }
+    } catch (error) {
+      console.error('Error updating typing status:', error);
+    }
+  };
+
+  const handleTyping = () => {
+    if (!isTyping) {
+      setIsTyping(true);
+      updateTypingStatus(true);
+    }
+
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      setIsTyping(false);
+      updateTypingStatus(false);
+    }, 2000);
+  };
+
   const fetchMessages = async () => {
     try {
       const { data, error } = await supabase
         .from('project_messages')
         .select(`
           *,
-          profiles:user_id (full_name, role),
-          reply_to:reply_to_id (
-            message,
-            profiles:user_id (full_name)
-          )
+          profiles:user_id (full_name, role)
         `)
         .eq('project_id', projectId)
         .eq('deleted_for_everyone', false)
@@ -99,7 +179,37 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
       const filtered = (data || []).filter(
         (msg: any) => !msg.deleted_for_me?.includes(profile?.id)
       );
-      setMessages(filtered);
+
+      const messagesWithReplies = await Promise.all(
+        filtered.map(async (msg: any) => {
+          if (msg.reply_to_id) {
+            const { data: replyData } = await supabase
+              .from('project_messages')
+              .select('message, profiles:user_id(full_name)')
+              .eq('id', msg.reply_to_id)
+              .single();
+            
+            return { ...msg, reply_to: replyData };
+          }
+          return msg;
+        })
+      );
+
+      setMessages(messagesWithReplies as Message[]);
+
+      // Mark messages as read
+      if (profile) {
+        const unreadMessages = messagesWithReplies.filter(
+          (msg: any) => msg.user_id !== profile.id && !msg.read_by?.includes(profile.id)
+        );
+        
+        for (const msg of unreadMessages) {
+          await supabase
+            .from('project_messages')
+            .update({ read_by: [...(msg.read_by || []), profile.id] })
+            .eq('id', msg.id);
+        }
+      }
     } catch (error: any) {
       console.error('Error fetching messages:', error);
     }
@@ -107,21 +217,27 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !newMessage.trim()) return;
+    if (!profile || (!newMessage.trim() && !selectedAttachment)) return;
 
     setLoading(true);
     try {
       const { error } = await supabase.from('project_messages').insert({
         project_id: projectId,
         user_id: profile.id,
-        message: newMessage.trim(),
+        message: newMessage.trim() || (selectedAttachment ? 'Attachment' : ''),
         reply_to_id: replyingTo?.id || null,
-      });
+        attachments: selectedAttachment ? [selectedAttachment] : [],
+        reactions: [],
+        read_by: [profile.id],
+      } as any);
 
       if (error) throw error;
 
       setNewMessage('');
       setReplyingTo(null);
+      setSelectedAttachment(null);
+      updateTypingStatus(false);
+      setIsTyping(false);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -202,12 +318,90 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
     }
   };
 
+  const handleReaction = async (messageId: string, emoji: string) => {
+    if (!profile) return;
+
+    try {
+      const message = messages.find(m => m.id === messageId);
+      const reactions = message?.reactions || [];
+      
+      const existingReactionIndex = reactions.findIndex(
+        r => r.user_id === profile.id && r.emoji === emoji
+      );
+
+      let updatedReactions;
+      if (existingReactionIndex >= 0) {
+        // Remove reaction
+        updatedReactions = reactions.filter((_, i) => i !== existingReactionIndex);
+      } else {
+        // Add reaction
+        updatedReactions = [
+          ...reactions,
+          {
+            emoji,
+            user_id: profile.id,
+            user_name: profile.full_name || 'Unknown',
+          },
+        ];
+      }
+
+      const { error } = await supabase
+        .from('project_messages')
+        .update({ reactions: updatedReactions })
+        .eq('id', messageId);
+
+      if (error) throw error;
+      
+      fetchMessages();
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to add reaction',
+      });
+    }
+  };
+
+  const handleForward = async (messageId: string) => {
+    if (!profile) return;
+
+    try {
+      const message = messages.find(m => m.id === messageId);
+      if (!message) return;
+
+      const { error } = await supabase.from('project_messages').insert({
+        project_id: projectId,
+        user_id: profile.id,
+        message: message.message,
+        is_forwarded: true,
+        forwarded_from_id: messageId,
+        attachments: message.attachments || [],
+        reactions: [],
+        read_by: [profile.id],
+      } as any);
+
+      if (error) throw error;
+
+      toast({ title: 'Message forwarded' });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to forward message',
+      });
+    }
+  };
+
   const canDeleteForEveryone = (msg: Message) => {
     return profile?.role === 'admin' || profile?.role === 'manager' || msg.user_id === profile?.id;
   };
 
+  const isMessageRead = (msg: Message) => {
+    return msg.read_by && msg.read_by.length > 1; // More than just sender
+  };
+
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="h-full flex flex-col shadow-elevated">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5" />
@@ -234,22 +428,52 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
                         : 'bg-muted'
                     }`}
                   >
+                    {msg.is_forwarded && (
+                      <div className="text-xs opacity-70 mb-1 flex items-center gap-1">
+                        <Forward className="h-3 w-3" />
+                        Forwarded
+                      </div>
+                    )}
                     {msg.reply_to && (
                       <div className="text-xs opacity-70 mb-2 p-2 bg-background/20 rounded">
                         <Reply className="h-3 w-3 inline mr-1" />
-                        Replying to {msg.reply_to.profiles?.full_name}: {msg.reply_to.message.slice(0, 50)}...
+                        Replying to {msg.reply_to.profiles?.full_name}: {msg.reply_to.message.slice(0, 50)}
+                        {msg.reply_to.message.length > 50 && '...'}
                       </div>
                     )}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
                         <p className="text-xs font-semibold mb-1">
-                          {msg.profiles?.full_name || 'Unknown'} ({msg.profiles?.role})
+                          {msg.profiles?.full_name || 'Unknown'} ({msg.profiles?.role || 'member'})
                         </p>
-                        <p className="text-sm">{msg.message}</p>
-                        <p className="text-xs opacity-70 mt-1">
-                          {new Date(msg.created_at).toLocaleTimeString()}
-                          {msg.edited_at && ' (edited)'}
-                        </p>
+                        {msg.attachments && msg.attachments.length > 0 && (
+                          <div className="mb-2">
+                            {msg.attachments.map((att, i) => (
+                              <AttachmentDisplay key={i} attachment={att} />
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-sm whitespace-pre-wrap">{msg.message}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <p className="text-xs opacity-70">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {msg.edited_at && ' (edited)'}
+                          </p>
+                          {msg.user_id === profile?.id && (
+                            <span className="opacity-70">
+                              {isMessageRead(msg) ? (
+                                <CheckCheck className="h-3 w-3 text-blue-500" />
+                              ) : (
+                                <Check className="h-3 w-3" />
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        <MessageReactions
+                          reactions={msg.reactions || []}
+                          onReact={(emoji) => handleReaction(msg.id, emoji)}
+                          currentUserId={profile?.id}
+                        />
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -261,6 +485,10 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
                           <DropdownMenuItem onClick={() => setReplyingTo(msg)}>
                             <Reply className="mr-2 h-4 w-4" />
                             Reply
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleForward(msg.id)}>
+                            <Forward className="mr-2 h-4 w-4" />
+                            Forward
                           </DropdownMenuItem>
                           {msg.user_id === profile?.id && (
                             <DropdownMenuItem onClick={() => {
@@ -291,8 +519,22 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
                 </div>
               ))
             )}
+            {typingUsers.length > 0 && (
+              <div className="text-sm text-muted-foreground italic">
+                {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing...
+              </div>
+            )}
           </div>
         </ScrollArea>
+
+        {selectedAttachment && (
+          <div className="px-4 py-2 border-t">
+            <AttachmentDisplay
+              attachment={selectedAttachment}
+              onRemove={() => setSelectedAttachment(null)}
+            />
+          </div>
+        )}
 
         {replyingTo && (
           <div className="px-4 py-2 bg-muted border-t flex items-center justify-between">
@@ -307,13 +549,17 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
         )}
 
         <form onSubmit={handleSend} className="p-4 border-t flex gap-2">
+          <MessageAttachment onAttachmentSelect={setSelectedAttachment} />
           <Input
             value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
+            onChange={(e) => {
+              setNewMessage(e.target.value);
+              handleTyping();
+            }}
             placeholder="Type your message..."
             disabled={loading}
           />
-          <Button type="submit" disabled={loading || !newMessage.trim()}>
+          <Button type="submit" disabled={loading || (!newMessage.trim() && !selectedAttachment)}>
             <Send className="h-4 w-4" />
           </Button>
         </form>

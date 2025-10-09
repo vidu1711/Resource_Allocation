@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Copy, Key, Loader2 } from 'lucide-react';
+import { OTPCountdown } from './OTPCountdown';
 
 interface OTPGeneratorProps {
   teamId: string;
@@ -17,6 +18,7 @@ interface OTPGeneratorProps {
 export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
   const [loading, setLoading] = useState(false);
   const [generatedOTP, setGeneratedOTP] = useState<string | null>(null);
+  const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null);
   const [role, setRole] = useState<'team_lead' | 'team_member'>('team_member');
   const { toast } = useToast();
   const { profile } = useAuth();
@@ -47,6 +49,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
       if (error) throw error;
 
       setGeneratedOTP(otp);
+      setOtpExpiresAt(expiresAt.toISOString());
       toast({
         title: 'OTP Generated!',
         description: 'Share this code with team members to join.',
@@ -108,7 +111,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
           Generate OTP
         </Button>
 
-        {generatedOTP && (
+        {generatedOTP && otpExpiresAt && (
           <div className="p-4 bg-gradient-primary rounded-lg space-y-3">
             <div className="text-center">
               <p className="text-sm text-white/80 mb-2">Generated OTP:</p>
@@ -124,9 +127,9 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
               <Copy className="mr-2 h-4 w-4" />
               Copy OTP
             </Button>
-            <p className="text-xs text-white/70 text-center">
-              Valid for 30 seconds
-            </p>
+            <div className="flex items-center justify-center">
+              <OTPCountdown expiresAt={otpExpiresAt} />
+            </div>
           </div>
         )}
       </CardContent>
