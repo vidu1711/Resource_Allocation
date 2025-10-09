@@ -178,15 +178,23 @@ Respond with ONLY a JSON object in this exact format:
       ? recommendedMember.profiles[0] 
       : recommendedMember?.profiles;
 
+    // Fetch role from profiles table
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', recommendation.recommendedMemberId)
+      .single();
+
     return new Response(
       JSON.stringify({
-        recommendation: {
-          memberId: recommendation.recommendedMemberId,
-          memberName: recommendedProfile?.full_name || 'Unknown',
-          reason: recommendation.reason,
-          confidence: recommendation.confidence,
-          alternatives: recommendation.alternativeMembers,
+        recommendedMember: {
+          id: recommendation.recommendedMemberId,
+          full_name: recommendedProfile?.full_name || 'Unknown',
+          email: recommendedProfile?.email || '',
+          role: profileData?.role || 'team_member',
         },
+        reasoning: recommendation.reason,
+        confidence: recommendation.confidence,
         taskDetails: {
           title: task.title,
           priority: task.priority,

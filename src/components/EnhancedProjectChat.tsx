@@ -11,6 +11,7 @@ import { Send, MessageCircle, Edit, Trash2, Reply, MoreVertical, Check, CheckChe
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MessageReactions } from './MessageReactions';
 import { MessageAttachment, AttachmentDisplay } from './MessageAttachment';
+import { ChatTaskAllocator } from './ChatTaskAllocator';
 
 interface Reaction {
   emoji: string;
@@ -399,8 +400,15 @@ export function EnhancedProjectChat({ projectId }: ProjectChatProps) {
     return msg.read_by && msg.read_by.length > 1; // More than just sender
   };
 
+  const canAllocateTasks = profile?.role === 'admin' || profile?.role === 'manager' || profile?.role === 'team_lead';
+
   return (
     <div className="h-full flex flex-col">
+      {canAllocateTasks && (
+        <div className="flex-shrink-0 p-3 border-b bg-gradient-primary/5 flex items-center justify-end gap-2">
+          <ChatTaskAllocator projectId={projectId} onTaskAssigned={fetchMessages} />
+        </div>
+      )}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4" ref={scrollRef}>
         <div className="space-y-4">
           {messages.length === 0 ? (
