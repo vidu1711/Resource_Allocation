@@ -33,7 +33,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
     try {
       const otp = generateOTP();
       const expiresAt = new Date();
-      expiresAt.setMinutes(expiresAt.getMinutes() + 10); // OTP valid for 10 minutes
+      expiresAt.setSeconds(expiresAt.getSeconds() + 30); // OTP valid for 30 seconds
 
       const { error } = await supabase.from('team_invites').insert({
         team_id: teamId,
@@ -125,7 +125,7 @@ export function OTPGenerator({ teamId, onOTPGenerated }: OTPGeneratorProps) {
               Copy OTP
             </Button>
             <p className="text-xs text-white/70 text-center">
-              Valid for 10 minutes
+              Valid for 30 seconds
             </p>
           </div>
         )}
