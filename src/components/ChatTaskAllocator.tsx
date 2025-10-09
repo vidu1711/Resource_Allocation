@@ -271,11 +271,18 @@ export function ChatTaskAllocator({ projectId, onTaskAssigned }: ChatTaskAllocat
                 </CardContent>
               </Card>
 
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={cancelAllocation}>
+              <DialogFooter className="flex-row gap-2 sm:justify-between">
+                <Button 
+                  variant="outline" 
+                  onClick={cancelAllocation}
+                  className="flex-1 sm:flex-initial"
+                >
                   Cancel & Delete Task
                 </Button>
-                <Button onClick={confirmAssignment} className="bg-gradient-success">
+                <Button 
+                  onClick={confirmAssignment} 
+                  className="flex-1 sm:flex-initial bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white"
+                >
                   <UserCheck className="mr-2 h-4 w-4" />
                   Confirm Assignment
                 </Button>

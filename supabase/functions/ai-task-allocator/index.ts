@@ -29,7 +29,7 @@ serve(async (req) => {
 
     if (taskError || !task) throw new Error('Task not found');
 
-    // Fetch team members for the project
+    // Fetch team members for the project (exclude admins and managers)
     const { data: teamMembers, error: membersError } = await supabase
       .from('team_members')
       .select(`
@@ -37,15 +37,22 @@ serve(async (req) => {
         profiles:user_id (
           id,
           full_name,
-          email
+          email,
+          role
         )
       `)
       .eq('team_id', task.projects.team_id);
 
     if (membersError) throw membersError;
 
-    // Fetch skills for each team member separately
-    const memberIds = teamMembers?.map(m => m.user_id) || [];
+    // Filter out admins and managers - they are verifiers/editors, not assignees
+    const eligibleMembers = teamMembers?.filter(m => {
+      const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+      return profile?.role !== 'admin' && profile?.role !== 'manager';
+    }) || [];
+
+    // Fetch skills for eligible team members only
+    const memberIds = eligibleMembers.map(m => m.user_id);
     const { data: userSkillsData } = await supabase
       .from('user_skills')
       .select(`
@@ -60,11 +67,11 @@ serve(async (req) => {
       `)
       .in('user_id', memberIds);
 
-    // Map skills to team members
-    const teamMembersWithSkills = teamMembers?.map(member => ({
+    // Map skills to eligible team members
+    const teamMembersWithSkills = eligibleMembers.map(member => ({
       ...member,
       user_skills: userSkillsData?.filter(skill => skill.user_id === member.user_id) || []
-    })) || [];
+    }));
 
     // Fetch current workload for each team member
     const { data: assignments } = await supabase

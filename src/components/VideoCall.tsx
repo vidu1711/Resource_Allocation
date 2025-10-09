@@ -86,87 +86,153 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
   };
 
   const setupWebRTC = (stream: MediaStream, callId: string) => {
-    // Create peer connection
+    console.log('🔧 Setting up WebRTC for call:', callId);
+    
+    // Create peer connection with multiple STUN/TURN servers
     const pc = new RTCPeerConnection({
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
         { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
         { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
       ],
+      iceCandidatePoolSize: 10,
     });
 
     pcRef.current = pc;
 
-    // Add tracks
-    stream.getTracks().forEach(track => pc.addTrack(track, stream));
+    // Add local tracks to peer connection
+    stream.getTracks().forEach(track => {
+      console.log('➕ Adding local track:', track.kind);
+      pc.addTrack(track, stream);
+    });
 
     // Handle remote stream
     pc.ontrack = (event) => {
-      console.log('Remote track received');
-      if (remoteVideoRef.current) {
+      console.log('📹 Remote track received:', event.track.kind);
+      if (remoteVideoRef.current && event.streams[0]) {
         remoteVideoRef.current.srcObject = event.streams[0];
         setIsConnected(true);
         setConnectionState('connected');
+        toast({ 
+          title: '✅ Connected', 
+          description: 'Call connected successfully',
+        });
+      }
+    };
+
+    // Handle ICE connection state
+    pc.oniceconnectionstatechange = () => {
+      console.log('🧊 ICE connection state:', pc.iceConnectionState);
+      if (pc.iceConnectionState === 'failed') {
+        console.error('❌ ICE connection failed, restarting...');
+        pc.restartIce();
       }
     };
 
     // Handle connection state
     pc.onconnectionstatechange = () => {
-      console.log('Connection state:', pc.connectionState);
+      console.log('🔌 Connection state:', pc.connectionState);
       setConnectionState(pc.connectionState);
+      
       if (pc.connectionState === 'connected') {
         setIsConnected(true);
-        toast({ title: 'Connected', description: 'Call connected successfully' });
-      } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      } else if (pc.connectionState === 'failed') {
         setIsConnected(false);
-        toast({ variant: 'destructive', title: 'Connection lost' });
+        toast({ 
+          variant: 'destructive', 
+          title: 'Connection failed',
+          description: 'Please check your internet connection and try again',
+        });
+      } else if (pc.connectionState === 'disconnected') {
+        setIsConnected(false);
       }
     };
 
-    // Setup signaling channel
+    // Setup Supabase Realtime signaling channel
     const channel = supabase.channel(`call:${callId}`, {
-      config: { presence: { key: profile?.id } }
+      config: { 
+        broadcast: { self: false },
+        presence: { key: profile?.id }
+      }
     });
 
     channelRef.current = channel;
 
-    // Handle signaling messages
-    channel
-      .on('broadcast', { event: 'offer' }, async ({ payload }) => {
+    // Handle incoming offer
+    channel.on('broadcast', { event: 'offer' }, async ({ payload }) => {
+      try {
+        console.log('📨 Received offer from:', payload.from);
         if (payload.from === profile?.id) return;
-        console.log('Received offer');
+        
+        if (pc.signalingState !== 'stable') {
+          console.warn('⚠️ Signaling state not stable, waiting...');
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
         
         await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
+        console.log('✅ Remote description set');
+        
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        console.log('📤 Sending answer');
         
         channel.send({
           type: 'broadcast',
           event: 'answer',
           payload: { answer, from: profile?.id }
         });
-      })
-      .on('broadcast', { event: 'answer' }, async ({ payload }) => {
+      } catch (error) {
+        console.error('❌ Error handling offer:', error);
+      }
+    });
+
+    // Handle incoming answer
+    channel.on('broadcast', { event: 'answer' }, async ({ payload }) => {
+      try {
+        console.log('📨 Received answer from:', payload.from);
         if (payload.from === profile?.id) return;
-        console.log('Received answer');
+        
+        if (pc.signalingState !== 'have-local-offer') {
+          console.warn('⚠️ Not expecting an answer in state:', pc.signalingState);
+          return;
+        }
         
         await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
-      })
-      .on('broadcast', { event: 'ice-candidate' }, async ({ payload }) => {
+        console.log('✅ Remote answer set');
+      } catch (error) {
+        console.error('❌ Error handling answer:', error);
+      }
+    });
+
+    // Handle incoming ICE candidates
+    channel.on('broadcast', { event: 'ice-candidate' }, async ({ payload }) => {
+      try {
         if (payload.from === profile?.id) return;
-        console.log('Received ICE candidate');
+        console.log('📨 Received ICE candidate');
         
-        if (payload.candidate) {
+        if (payload.candidate && pc.remoteDescription) {
           await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          console.log('✅ ICE candidate added');
         }
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('Channel subscribed, initiator:', isInitiatorRef.current);
-          
-          // If initiator, create offer
-          if (isInitiatorRef.current) {
+      } catch (error) {
+        console.error('❌ Error adding ICE candidate:', error);
+      }
+    });
+
+    // Subscribe to channel and create offer if initiator
+    channel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        console.log('✅ Channel subscribed, initiator:', isInitiatorRef.current);
+        
+        // Small delay to ensure both peers are ready
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        if (isInitiatorRef.current) {
+          try {
+            console.log('📤 Creating and sending offer');
             const offer = await pc.createOffer({
               offerToReceiveAudio: true,
               offerToReceiveVideo: callType === 'video',
@@ -178,19 +244,25 @@ export function VideoCall({ projectId, callId: existingCallId, callType, onCallE
               event: 'offer',
               payload: { offer, from: profile?.id }
             });
+            console.log('✅ Offer sent');
+          } catch (error) {
+            console.error('❌ Error creating offer:', error);
           }
         }
-      });
+      }
+    });
 
-    // Send ICE candidates
+    // Send ICE candidates as they're gathered
     pc.onicecandidate = (event) => {
       if (event.candidate) {
-        console.log('Sending ICE candidate');
+        console.log('📤 Sending ICE candidate');
         channel.send({
           type: 'broadcast',
           event: 'ice-candidate',
           payload: { candidate: event.candidate, from: profile?.id }
         });
+      } else {
+        console.log('✅ All ICE candidates sent');
       }
     };
   };
