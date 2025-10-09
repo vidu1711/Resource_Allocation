@@ -19,7 +19,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { LogOut, Rocket, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare, Menu } from 'lucide-react';
+import { LogOut, LayoutDashboard, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare, Menu } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/utils';
 
@@ -87,9 +87,12 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-4 md:gap-8">
             <div className="flex items-center gap-2">
-              <Rocket className="h-6 w-6 text-primary" />
+              <div className="relative">
+                <LayoutDashboard className="h-6 w-6 text-primary" />
+                <CheckSquare className="h-3 w-3 text-primary absolute -bottom-0.5 -right-0.5" />
+              </div>
               <h1 className="text-lg md:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                TaskFlow AI
+                ProjectHub Pro
               </h1>
             </div>
             
