@@ -19,7 +19,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { LogOut, LayoutDashboard, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare, Menu } from 'lucide-react';
+import { LogOut, LayoutDashboard, Home, Users, FolderKanban, Settings, User, BarChart3, MessageSquare, Upload, CheckSquare, Menu, AlertTriangle } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +51,9 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
     { icon: CheckSquare, label: 'Tasks', path: '/tasks' },
     { icon: MessageSquare, label: 'Chat', path: '/chat' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics' },
+    ...(profile?.role === 'admin' || profile?.role === 'manager' || profile?.role === 'team_lead'
+      ? [{ icon: AlertTriangle, label: 'Risk & What-If', path: '/risk' }]
+      : []),
     ...(profile?.role === 'admin' || profile?.role === 'manager' 
       ? [{ icon: Upload, label: 'Bulk Import', path: '/bulk-import' }] 
       : []),

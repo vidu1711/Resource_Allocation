@@ -21,6 +21,7 @@ import Analytics from "./pages/Analytics";
 import Chat from "./pages/Chat";
 import Tasks from "./pages/Tasks";
 import BulkUserImport from "./pages/BulkUserImport";
+import RiskPrediction from "./pages/RiskPrediction";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -49,6 +50,7 @@ const App = () => (
             <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
             <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
             <Route path="/bulk-import" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><BulkUserImport /></ProtectedRoute>} />
+            <Route path="/risk" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'team_lead']}><RiskPrediction /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

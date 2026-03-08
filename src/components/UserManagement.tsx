@@ -30,8 +30,7 @@ export function UserManagement() {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .neq('role', 'admin') // Admin can't remove other admins
-        .order('created_at', { ascending: false });
+        .order('full_name', { ascending: true, nullsFirst: false });
 
       if (error) throw error;
       setUsers(data || []);
@@ -185,7 +184,8 @@ export function UserManagement() {
                             <Button
                               variant="destructive"
                               size="sm"
-                              disabled={deleting === user.id}
+                              disabled={deleting === user.id || user.role === 'admin'}
+                              title={user.role === 'admin' ? 'Cannot remove admin' : undefined}
                             >
                               {deleting === user.id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

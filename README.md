@@ -101,18 +101,23 @@ supabase/
 
 ## Deployment
 
-This project can be deployed to any static hosting service:
+### Deploy to Vercel
 
-- **Netlify**: Connect your repository and deploy
-- **Vercel**: Import your repository and deploy
-- **AWS S3 + CloudFront**: Build and upload to S3
+1. Push your code to GitHub (or GitLab/Bitbucket).
+2. Go to [vercel.com](https://vercel.com) and sign in. Click **Add New** → **Project** and import your repository.
+3. Vercel will detect Vite. Keep **Build Command**: `npm run build` and **Output Directory**: `dist`.
+4. Add these **Environment Variables** (Settings → Environment Variables):
+   - `VITE_SUPABASE_URL` = your Supabase project URL (e.g. `https://xxxx.supabase.co`)
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = your Supabase anon/public key  
+   Optionally: `VITE_SUPABASE_PROJECT_ID` if your app uses it.
+5. Click **Deploy**. Your app will be live at `https://your-project.vercel.app`.
 
-Build command:
-```bash
-npm run build
-```
+The `vercel.json` in the repo configures SPA routing so all routes work correctly.
 
-Build output directory: `dist/`
+### Other hosts
+
+- **Netlify**: Connect your repository and deploy (build: `npm run build`, publish: `dist`)
+- **AWS S3 + CloudFront**: Build and upload the `dist/` folder
 
 ## Database Schema
 

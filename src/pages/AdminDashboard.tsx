@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Users, FolderKanban, AlertTriangle, TrendingUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { UserManagement } from '@/components/UserManagement';
+import { EmployeesList } from '@/components/EmployeesList';
 import { AITaskAllocator } from '@/components/AITaskAllocator';
 import { TaskApprovalManager } from '@/components/TaskApprovalManager';
 
@@ -100,14 +101,19 @@ export default function AdminDashboard() {
         </div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-5">
+        <Tabs defaultValue="employees" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="employees">Employees</TabsTrigger>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="projects">Projects</TabsTrigger>
             <TabsTrigger value="tasks">Tasks</TabsTrigger>
             <TabsTrigger value="risks">Risks</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="employees" className="space-y-4">
+            <EmployeesList />
+          </TabsContent>
 
           <TabsContent value="overview" className="space-y-4">
             <div className="grid gap-6 md:grid-cols-2">
